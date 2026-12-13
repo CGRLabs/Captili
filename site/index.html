@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Captili — Capture, annotate, share. Made in Algeria.</title>
+<meta name="description" content="Captili is a fast, lightweight native screenshot and screen-recording app for Windows and Linux. Arabic by default, French on French Windows. Built in Rust and Slint.">
+<link rel="icon" href="assets/brand.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #121722;
+    --surface-2: #181f2d;
+    --line: #283044;
+    --text: #eef2fb;
+    --muted: #a4aec4;
+    --indigo: #6c7bff;
+    --indigo-soft: #8e9aff;
+    --green: #1fbf75;
+    --red: #e5484d;
+    --radius: 16px;
+    --shadow: 0 24px 70px rgba(0,0,0,.45);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 400 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  img { max-width: 100%; display: block; }
+  .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 9px; padding: 6px 13px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+    color: var(--muted); font-size: 13px; letter-spacing: .02em;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+  /* nav */
+  header { position: sticky; top: 0; z-index: 20; background: rgba(11,14,20,.86); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; gap: 28px; height: 70px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 650; font-size: 19px; letter-spacing: -.02em; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .nav-links { display: flex; gap: 24px; margin-left: auto; }
+  .nav-links a { color: var(--muted); font-size: 14px; transition: color .18s; }
+  .nav-links a:hover, .nav-links a:focus-visible { color: var(--text); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    border: 1px solid transparent; cursor: pointer; transition: transform .16s, background .16s, border-color .16s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-primary { background: var(--indigo); color: #fff; }
+  .btn-primary:hover { background: var(--indigo-soft); }
+  .btn-ghost { border-color: var(--line); color: var(--text); background: var(--surface); }
+  .btn-ghost:hover { border-color: var(--indigo); }
+  .btn-sm { padding: 9px 15px; font-size: 13px; }
+
+  /* hero */
+  .hero { padding: 86px 0 40px; text-align: center; position: relative; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -240px 0 auto; height: 560px; z-index: -1;
+    background: radial-gradient(ellipse at 50% 20%, rgba(108,123,255,.18), transparent 62%);
+  }
+  .hero h1 { font-size: clamp(40px, 6.4vw, 70px); line-height: 1.06; letter-spacing: -.045em; margin: 22px 0 18px; font-weight: 700; }
+  .hero h1 span { color: var(--indigo-soft); }
+  .hero p.lead { max-width: 640px; margin: 0 auto 28px; color: var(--muted); font-size: 18px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .hero-note { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  .shot-frame {
+    margin: 56px auto 0; max-width: 900px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--surface); box-shadow: var(--shadow); overflow: hidden; text-align: left;
+  }
+  .shot-bar { display: flex; align-items: center; gap: 7px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .shot-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+  .shot-bar span { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .shot-frame img { width: 100%; background: #10141d; }
+
+  /* trust */
+  .trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 30px; padding: 38px 0 18px; color: var(--muted); font-size: 13px; }
+  .trust span { display: inline-flex; align-items: center; gap: 9px; }
+  .trust b { color: var(--text); font-weight: 600; }
+
+  /* sections */
+  section { padding: 76px 0; }
+  .section-head { max-width: 670px; margin-bottom: 38px; }
+  .section-head h2 { font-size: clamp(30px, 4vw, 43px); line-height: 1.14; letter-spacing: -.035em; margin: 14px 0 12px; }
+  .section-head p { color: var(--muted); margin: 0; font-size: 17px; }
+
+  /* features */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
+  .card .ico { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; background: rgba(108,123,255,.13); color: var(--indigo-soft); margin-bottom: 18px; }
+  .card .ico svg { width: 21px; height: 21px; }
+  .card h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -.01em; }
+  .card p { color: var(--muted); margin: 0; font-size: 14.5px; }
+
+  /* gallery */
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .figure { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .figure img { width: 100%; height: 260px; object-fit: cover; object-position: top center; background: #0d111a; cursor: zoom-in; }
+  .figure figcaption { padding: 15px 18px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); }
+  .figure figcaption b { color: var(--text); font-weight: 600; }
+  .figure.wide { grid-column: 1 / -1; }
+  .figure.wide img { height: 300px; object-fit: contain; padding: 14px; }
+
+  /* language band */
+  .band {
+    border: 1px solid var(--line); border-radius: 20px; padding: 34px;
+    background: linear-gradient(120deg, rgba(31,191,117,.08), rgba(108,123,255,.10));
+    display: grid; grid-template-columns: 1.1fr .9fr; gap: 30px; align-items: center;
+  }
+  .band h2 { font-size: 30px; margin: 0 0 12px; letter-spacing: -.03em; }
+  .band p { color: var(--muted); margin: 0 0 16px; }
+  .lang-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.25); padding: 8px 13px; border-radius: 999px; margin: 0 8px 8px 0; font-size: 14px; }
+  .band .flags { display: flex; gap: 6px; margin-bottom: 18px; }
+  .flag { height: 5px; width: 74px; border-radius: 3px; }
+  .flag-dz { background: linear-gradient(90deg, var(--green) 33.3%, #fff 33.3% 66.6%, var(--red) 66.6%); }
+
+  /* shortcuts */
+  .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 14px; }
+  th, td { padding: 13px 18px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; }
+  tr:last-child td { border-bottom: 0; }
+  kbd { font: 500 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
+
+  /* cta + footer */
+  .cta { text-align: center; padding: 92px 0; border-top: 1px solid var(--line); background: var(--surface); }
+  .cta h2 { font-size: clamp(32px, 5vw, 50px); letter-spacing: -.04em; margin: 0 0 14px; }
+  .cta p { color: var(--muted); max-width: 560px; margin: 0 auto 26px; }
+  footer { padding: 34px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .foot .brand { color: var(--text); font-size: 15px; }
+  .foot nav { margin-left: auto; display: flex; gap: 20px; }
+  .foot a:hover { color: var(--text); }
+
+  /* lightbox */
+  .lightbox { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: rgba(5,7,11,.92); padding: 32px; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: min(1200px, 96vw); max-height: 88vh; border-radius: 12px; box-shadow: var(--shadow); }
+  .lightbox button { position: absolute; top: 20px; right: 24px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 9px 15px; cursor: pointer; font-size: 14px; }
+
+  @media (max-width: 860px) {
+    .grid, .gallery, .band, .shortcuts { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .hero { padding-top: 56px; }
+    .figure img, .figure.wide img { height: 220px; }
+    .foot nav { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><img src="assets/brand.svg" alt="Captili icon"> Captili</a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#languages">Languages</a>
+      <a href="#shortcuts">Shortcuts</a>
+    </nav>
+    <a class="btn btn-ghost btn-sm" href="https://github.com/CGRLabs/Captili" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero wrap">
+    <span class="eyebrow"><span class="dot"></span> Made in Algeria · Arabic by default</span>
+    <h1>Capture anything.<br><span>Keep it simple.</span></h1>
+    <p class="lead">A fast, lightweight native screenshot and screen-recording app that lives in your tray. Select a region, annotate it, record audio and video, extract text, and share — all from one small process.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://github.com/CGRLabs/Captili/releases" target="_blank" rel="noopener">Download for Windows</a>
+      <a class="btn btn-ghost" href="#gallery">See it in action</a>
+    </div>
+    <p class="hero-note">Free and open source under Apache-2.0 · Windows and Linux · No account, no telemetry</p>
+
+    <div class="shot-frame">
+      <div class="shot-bar"><i></i><i></i><i></i><span>All-in-one menu · shown in Arabic, the first-run default</span></div>
+      <img src="assets/menu.png" alt="Captili's all-in-one menu in Arabic, with cards for capture area, full screen, window, extract text, record screen, record area, history and settings">
+    </div>
+  </div>
+
+  <div class="wrap trust">
+    <span><b>One process</b> — no per-window renderers</span>
+    <span><b>Low idle RAM</b></span>
+    <span><b>Rust + Slint</b></span>
+    <span><b>DXGI zero-copy capture</b></span>
+    <span><b>12 languages</b></span>
+  </div>
+
+  <section id="features" class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Everything you need</span>
+      <h2>One tray app. The whole workflow.</h2>
+      <p>No web wrapper, no background bloat. Captili opens where you need it, does the job, and gets out of the way.</p>
+    </div>
+    <div class="grid">
+      <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg></div><h3>Precise region capture</h3><p>Drag to select on a frozen screen with a 4× magnifier loupe and a live dimensions badge. Or grab the full screen or a single window.</p></article>
+      <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg></div><h3>Video with audio</h3><p>Record a region or the whole screen at 30 or 60 fps, with system audio and microphone, a countdown, and a floating control bar. Export to GIF.</p></article>
+      <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L20 8l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg></div><h3>Annotate beautifully</h3><p>Arrows, shapes, highlighter, pen, text, numbered steps, blur and pixelate, crop, framing and backgrounds — with undo and redo.</p></article>
+      <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6V4h4M20 6V4h-4M4 18v2h4M20 18v2h-4"/><path d="M8 12h8M12 8v8"/></svg></div><h3>Extract text with OCR</h3><p>Pull text out of any region with Windows Media OCR. One shortcut, one result, straight to your clipboard.</p></article>
+      <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg></div><h3>History that stays local</h3><p>A filterable gallery of captures and recordings with an in-app viewer, animated GIFs, and recoverable delete to the Recycle Bin.</p></article>
+      <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></div><h3>Share on your terms</h3><p>Bring your own Cloudflare R2 or S3-compatible keys. Uploads are signed locally, links are cached, and nothing goes through our servers.</p></article>
+    </div>
+  </section>
+
+  <section id="gallery" class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">A look inside</span>
+      <h2>Built for the details.</h2>
+      <p>Real windows from the app. Click any image to enlarge.</p>
+    </div>
+    <div class="gallery">
+      <figure class="figure"><img src="assets/settings.png" alt="Captili settings window in Arabic, showing the language selector set to Arabic" loading="lazy"><figcaption><b>Made for you.</b> Settings in Arabic, with 12 languages available and a theme for every desktop.</figcaption></figure>
+      <figure class="figure"><img src="assets/editor.jpg" alt="Captili annotation editor with arrows, shapes and framing controls" loading="lazy"><figcaption><b>Annotate.</b> A full editing suite with undo and redo.</figcaption></figure>
+      <figure class="figure"><img src="assets/viewer.jpg" alt="Captili in-app image viewer" loading="lazy"><figcaption><b>Review.</b> An in-app viewer for captures, with GIF animation support.</figcaption></figure>
+      <figure class="figure"><img src="assets/recording.png" alt="Captili floating recording control bar" loading="lazy"><figcaption><b>Record.</b> A floating bar for pause, stop, mute, restart and GIF export.</figcaption></figure>
+      <figure class="figure wide"><img src="assets/history.png" alt="Top bar of Captili's History window in Arabic with filter chips" loading="lazy"><figcaption><b>Find it again.</b> Filter past captures by type and date.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="languages" class="wrap">
+    <div class="band">
+      <div>
+        <span class="eyebrow">Arabic first. Your choice always.</span>
+        <h2>An app made in Algeria,<br>at home on your desktop.</h2>
+        <p>Captili opens in <b>Arabic</b> on a fresh install. If your Windows display language is French, it opens in <b>French</b> instead. Pick any language yourself in Settings and that choice sticks — including English, Spanish, German, Portuguese, Italian, Japanese, Korean, Chinese, Russian and Hindi.</p>
+        <div class="flags"><span class="flag flag-dz" aria-label="Algerian flag colours"></span></div>
+        <span class="lang-pill">العربية · default</span>
+        <span class="lang-pill">Français · on French Windows</span>
+        <span class="lang-pill">English · and 9 more</span>
+      </div>
+      <div><img src="assets/menu.png" alt="Arabic Captili menu" loading="lazy" style="border-radius:12px;border:1px solid var(--line);box-shadow:var(--shadow)"></div>
+    </div>
+  </section>
+
+  <section id="shortcuts" class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Keyboard first</span>
+      <h2>Fast by habit.</h2>
+      <p>Every global shortcut can be rebound in Settings.</p>
+    </div>
+    <div class="shortcuts">
+      <table>
+        <thead><tr><th>Action</th><th>Default</th></tr></thead>
+        <tbody>
+          <tr><td>All-in-one menu</td><td><kbd>PrintScreen</kbd></td></tr>
+          <tr><td>Capture region</td><td><kbd>Ctrl</kbd> + <kbd>PrintScreen</kbd></td></tr>
+          <tr><td>Capture full screen</td><td><kbd>Shift</kbd> + <kbd>PrintScreen</kbd></td></tr>
+          <tr><td>Capture window</td><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd></td></tr>
+          <tr><td>Record screen</td><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td></tr>
+          <tr><td>Extract text (OCR)</td><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd></td></tr>
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>While recording</th><th>Key</th></tr></thead>
+        <tbody>
+          <tr><td>Stop</td><td><kbd>F8</kbd></td></tr>
+          <tr><td>Pause / resume</td><td><kbd>F9</kbd></td></tr>
+          <tr><td>Restart</td><td><kbd>F10</kbd></td></tr>
+          <tr><td>Mute system audio</td><td><kbd>F7</kbd></td></tr>
+          <tr><td>Mute microphone</td><td><kbd>F6</kbd></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="wrap">
+      <span class="eyebrow"><span class="dot"></span> Free · Open source · Made in Algeria</span>
+      <h2>Make every screenshot count.</h2>
+      <p>Download the per-user installer — no admin rights, no UAC. Captili keeps itself up to date with a signature-verified update.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/CGRLabs/Captili/releases" target="_blank" rel="noopener">Download Captili</a>
+        <a class="btn btn-ghost" href="https://github.com/CGRLabs/Captili" target="_blank" rel="noopener">Read the source</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="#top"><img src="assets/brand.svg" alt="" width="22" height="22"> Captili</a>
+    <span>Apache-2.0 © Ohgawa · Built with Rust and Slint · Made in Algeria</span>
+    <nav aria-label="Footer links">
+      <a href="https://github.com/CGRLabs/Captili" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/CGRLabs/Captili/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/CGRLabs/Captili#readme" target="_blank" rel="noopener">Docs</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Image preview" aria-modal="true">
+  <button type="button" id="close" aria-label="Close preview">Close</button>
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<script>
+  const box = document.getElementById('lightbox');
+  const big = document.getElementById('lightbox-img');
+  document.querySelectorAll('.figure img').forEach(img => {
+    img.addEventListener('click', () => {
+      big.src = img.src;
+      big.alt = img.alt;
+      box.classList.add('open');
+      document.getElementById('close').focus();
+    });
+  });
+  const close = () => { box.classList.remove('open'); big.src = ''; };
+  document.getElementById('close').addEventListener('click', close);
+  box.addEventListener('click', e => { if (e.target === box) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('open')) close(); });
+</script>
+</body>
+</html>
