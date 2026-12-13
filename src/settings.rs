@@ -14,8 +14,8 @@ pub use captili_settings::*;
 // ─────── UI language ───────
 
 /// The auto UI language for a first run with no saved preference: **Arabic**
-/// (Captili ships Arabic-first — it is an Algerian app), except on a
-/// French-locale Windows, where it is **French**. Decided from the primary
+/// (Captili ships Arabic-first), except on a French-locale Windows, where it
+/// is **French**. Decided from the primary
 /// language of the system UI LANGID, not the full locale, so fr-FR, fr-DZ and
 /// fr-CA all land on French.
 #[must_use]
