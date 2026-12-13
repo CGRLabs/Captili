@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/brand/captili-icon.png" width="120" alt="Captili icon">
+
 # Captili
 
 **Fast, lightweight native screenshot + screen recording.**
@@ -224,6 +226,11 @@ project's Apache-2.0 license:
 |---|---|
 | **FFmpeg** (`ffmpeg.exe`, bundled for GIF export) | LGPL-2.1-or-later or GPL, depending on the build. Source: [ffmpeg.org](https://ffmpeg.org) |
 | **Slint** (UI toolkit) | Subject to Slint's own licensing — GPLv3, royalty-free, or commercial. See [slint.dev](https://slint.dev) |
+
+## Origins
+
+Captili began as a fork of [Clipo](https://github.com/0hgawa/Clipo) by Ohgawa
+and keeps its Apache-2.0 license and original copyright notice.
 
 ## License
 

@@ -25,7 +25,13 @@ fn main() {
     }
     let file = std::fs::File::create("../../assets/icon.ico").expect("create ico");
     dir.write(file).expect("write ico");
-    println!("wrote assets/icon.ico ({} sizes) + assets/tray-32.rgba", SIZES.len());
+
+    // A large PNG preview committed to the repo, so the mark is visible on
+    // GitHub (which does not render .ico or inline SVG in file listings).
+    let mut pm = Pixmap::new(256, 256).expect("preview pixmap");
+    resvg::render(&tree, Transform::from_scale(1.0, 1.0), &mut pm.as_mut());
+    pm.save_png("../../docs/brand/captili-icon.png").expect("write preview png");
+    println!("wrote assets/icon.ico ({} sizes) + assets/tray-32.rgba + docs/brand/captili-icon.png", SIZES.len());
 }
 
 /// Render the SVG into a `size`×`size` straight-alpha RGBA buffer.
