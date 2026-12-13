@@ -68,7 +68,7 @@ console.log("ui @tr strings:", ui.size);
 
 for (let li = 0; li < LANGS.length; li++) {
   const lang = LANGS[li];
-  const file = path.join(LANGDIR, lang, "LC_MESSAGES", "clipo.po");
+  const file = path.join(LANGDIR, lang, "LC_MESSAGES", "captili.po");
   const existing = fs.existsSync(file) ? parsePo(file) : new Map();
 
   let po = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n';

@@ -1,30 +1,30 @@
-# Build the release, sign clipo.exe, and emit latest.json for the in-app
-# self-updater; also build Clipo-Setup.exe for first-time installs.
+# Build the release, sign captili.exe, and emit latest.json for the in-app
+# self-updater; also build Captili-Setup.exe for first-time installs.
 #
 #   powershell -ExecutionPolicy Bypass -File build.ps1
 #
-# The self-updater downloads and swaps ONLY clipo.exe (verified against the
+# The self-updater downloads and swaps ONLY captili.exe (verified against the
 # minisign key embedded in the app, src/settings.rs UPDATE_PUBKEY). The NSIS
-# installer is just for the first install (ships clipo.exe + ffmpeg + shortcuts).
+# installer is just for the first install (ships captili.exe + ffmpeg + shortcuts).
 # Signing uses rsign2 (`cargo install rsign2`) - the key in .keys is rsign-format
 # and rsign2 produces a minisign-compatible signature. It prompts for the key
 # password.
 #   -Key   path to the rsign/minisign secret key
-#          (default: ..\..\.keys\clipo.key, i.e. the sibling of the repo)
+#          (default: ..\..\.keys\captili.key, i.e. the sibling of the repo)
 #   -Repo  GitHub owner/repo the release is published to (for the asset URL)
 #
 # Every path below is derived from $PSScriptRoot, so the repo builds from
 # wherever it is checked out - CI, a second machine, or a different drive.
 param(
-    [string]$Key  = (Join-Path $PSScriptRoot "..\..\.keys\clipo.key"),
-    [string]$Repo = "0hgawa/Clipo"
+    [string]$Key  = (Join-Path $PSScriptRoot "..\..\.keys\captili.key"),
+    [string]$Repo = "0hgawa/Captili"
 )
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
-$exe  = Join-Path $root "target\release\clipo.exe"
+$exe  = Join-Path $root "target\release\captili.exe"
 if (-not (Test-Path $exe)) {
-    throw "clipo.exe not found. Run 'cargo build --release' in '$root' first."
+    throw "captili.exe not found. Run 'cargo build --release' in '$root' first."
 }
 # The GIF-export sidecar. Too big (~97 MB) to vendor, and cargo never produces
 # it, so without this check the failure surfaces as a bare makensis "file not
@@ -46,13 +46,13 @@ $makensis = if ($env:MAKENSIS) { $env:MAKENSIS } else {
 if (-not $makensis) {
     throw "makensis not found. Install NSIS (https://nsis.sourceforge.io) or set `$env:MAKENSIS to its path."
 }
-$nsi   = Join-Path $PSScriptRoot "clipo.nsi"
-$setup = Join-Path $PSScriptRoot "Clipo-Setup.exe"
+$nsi   = Join-Path $PSScriptRoot "captili.nsi"
+$setup = Join-Path $PSScriptRoot "Captili-Setup.exe"
 & $makensis "/DSRC=$(Join-Path $root 'target\release')" "/DASSETS=$(Join-Path $root 'assets')" "/DHERE=$PSScriptRoot" $nsi
 if ($LASTEXITCODE -ne 0) { throw "makensis failed ($LASTEXITCODE)" }
-if (-not (Test-Path $setup)) { throw "Clipo-Setup.exe was not produced." }
+if (-not (Test-Path $setup)) { throw "Captili-Setup.exe was not produced." }
 
-# 2. Sign clipo.exe (rsign2) - this is what the self-updater verifies
+# 2. Sign captili.exe (rsign2) - this is what the self-updater verifies
 $rsign = (Get-Command rsign -ErrorAction SilentlyContinue).Source
 if (-not $rsign) {
     throw "rsign not found on PATH. Install it: 'cargo install rsign2'. (The key in .keys is rsign-format; rsign2 produces a minisign-compatible signature the app verifies.)"
@@ -81,7 +81,7 @@ $manifest = [ordered]@{
     platforms = [ordered]@{
         "windows-x86_64" = [ordered]@{
             # GitHub serves the newest release's asset from this stable path.
-            url       = "https://github.com/$Repo/releases/latest/download/clipo.exe"
+            url       = "https://github.com/$Repo/releases/latest/download/captili.exe"
             signature = $signature
         }
     }
@@ -99,4 +99,4 @@ Write-Host "  app binary (self-update)  -> $exe"
 Write-Host "  signature                 -> $sig"
 Write-Host "  manifest                  -> $latest  (v$version)"
 Write-Host ""
-Write-Host "Upload Clipo-Setup.exe, clipo.exe and latest.json as assets on the GitHub release."
+Write-Host "Upload Captili-Setup.exe, captili.exe and latest.json as assets on the GitHub release."

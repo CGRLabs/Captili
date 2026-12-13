@@ -1,7 +1,7 @@
 use std::process::Command;
 
 fn main() {
-    // The Slint markup is compiled by the clipo-ui crate now, not here, so both
+    // The Slint markup is compiled by the captili-ui crate now, not here, so both
     // shells can use the same windows instead of only the one whose build
     // script happened to own them. Nothing about the UI moved — ui/*.slint and
     // lang/*.po are where they were.
@@ -26,9 +26,9 @@ fn main() {
             .map(|s| s.trim().to_string())
             .unwrap_or_default()
     };
-    println!("cargo:rustc-env=CLIPO_COMMIT={}", git(&["rev-parse", "--short", "HEAD"]));
+    println!("cargo:rustc-env=CAPTILI_COMMIT={}", git(&["rev-parse", "--short", "HEAD"]));
     println!(
-        "cargo:rustc-env=CLIPO_COMMIT_DATE={}",
+        "cargo:rustc-env=CAPTILI_COMMIT_DATE={}",
         git(&["log", "-1", "--format=%cd", "--date=short"])
     );
     // Re-run when HEAD moves so the badges stay current. `.git/HEAD` alone only

@@ -250,7 +250,7 @@ component ConfirmDialog inherits Rectangle {
 
 export component SettingsWindow inherits Window {
     no-frame: true;
-    title: "Clipo · Settings";
+    title: "Captili · Settings";
     background: transparent;
     default-font-size: Theme.text-body;
     // The host (show_fitted) sets the real size via set_size, fitted to the
@@ -456,7 +456,7 @@ export component SettingsWindow inherits Window {
                             alignment: center;
                             spacing: 2px;
                             Text { text: @tr("Language"); color: Theme.fg; font-size: Theme.text-body; }
-                            Text { text: @tr("Interface language. Affects every Clipo window. Takes effect immediately."); color: Theme.fg-subtle; font-size: Theme.text-small; wrap: word-wrap; }
+                            Text { text: @tr("Interface language. Affects every Captili window. Takes effect immediately."); color: Theme.fg-subtle; font-size: Theme.text-small; wrap: word-wrap; }
                         }
                         VerticalLayout {
                             alignment: center;
@@ -469,9 +469,9 @@ export component SettingsWindow inherits Window {
                     }
                 }
                 Rectangle { height: 1px; background: Theme.divider; }
-                SettingRow { title: @tr("Launch Clipo at system startup"); subtitle: @tr("Clipo lives in the system tray. With this on, it starts automatically at login."); on <=> root.autostart; toggled(v) => { root.toggle-autostart(v); } }
+                SettingRow { title: @tr("Launch Captili at system startup"); subtitle: @tr("Captili lives in the system tray. With this on, it starts automatically at login."); on <=> root.autostart; toggled(v) => { root.toggle-autostart(v); } }
                 Rectangle { height: 1px; background: Theme.divider; }
-                if root.can-associate: SettingRow { title: @tr("Open images with Clipo"); subtitle: @tr("Add Clipo to the \"Open with\" menu for images"); on <=> root.open-with-images; toggled(v) => { root.toggle-open-with(v); } }
+                if root.can-associate: SettingRow { title: @tr("Open images with Captili"); subtitle: @tr("Add Captili to the \"Open with\" menu for images"); on <=> root.open-with-images; toggled(v) => { root.toggle-open-with(v); } }
                 Rectangle { height: 1px; background: Theme.divider; }
                 Row {
                     title: @tr("Tray icon left-click");
@@ -683,7 +683,7 @@ export component SettingsWindow inherits Window {
                 spacing: 2px;
                 VerticalLayout {
                     spacing: 3px;
-                    Text { text: "Clipo"; color: Theme.fg; font-size: 22px; font-weight: 700; }
+                    Text { text: "Captili"; color: Theme.fg; font-size: 22px; font-weight: 700; }
                     Text { text: @tr("Native Windows screenshot + screen recording."); color: Theme.fg-subtle; font-size: Theme.text-small; }
                 }
                 Rectangle { height: 12px; }

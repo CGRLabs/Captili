@@ -1,9 +1,9 @@
-// Clipo — native Windows screenshot + screen recording, in Slint.
+// Captili — native Windows screenshot + screen recording, in Slint.
 //
 // Tray-resident: no main window. The tray menu opens each surface as its OWN
 // borderless floating window, and all of it runs in ONE process (Slint is
 // single-process). The capture/record engine (DXGI, D3D11, OCR) lives in the
-// clipo-capture / clipo-core crates under crates/.
+// captili-capture / captili-core crates under crates/.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![deny(unsafe_op_in_unsafe_fn)]
 
@@ -13,13 +13,13 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use clipo_capture::{
+use captili_capture::{
     copy_image_to_clipboard, enumerate_capturable_windows, extract_window_icon,
     focus_window_and_bounds, save_jpeg, save_png, CaptureEngine, VideoRecorder, WindowInfo,
     CAPTURE_JPEG_QUALITY,
 };
-use clipo_core::{CapturedImage, Rect};
-use clipo_overlay::{Overlay, OverlayEvent};
+use captili_core::{CapturedImage, Rect};
+use captili_overlay::{Overlay, OverlayEvent};
 use slint::{ComponentHandle, Model};
 use tray_icon::{Icon, TrayIconBuilder, TrayIconEvent};
 use windows::Win32::System::Com::{
@@ -30,10 +30,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, GetSystemMetrics, IsWindowVisible, SM_CXSCREEN, SM_CYSCREEN, SW_SHOWNORMAL,
 };
 
-// Every window comes from clipo-ui, which compiles ui/*.slint once for both
+// Every window comes from captili-ui, which compiles ui/*.slint once for both
 // shells. Glob-imported so the hundreds of `MenuWindow`, `HistoryWindow`, …
 // references below read exactly as they did when this was include_modules!().
-pub use clipo_ui::*;
+pub use captili_ui::*;
 
 mod ocr;
 mod recording;
@@ -108,7 +108,7 @@ fn present_capture(
     if let Err(e) = saved {
         tracing::error!(path = %path.display(), error = %e, "save capture");
     }
-    let _ = clipo_capture::save_thumbnail_jpeg(img, &thumb_path(&path)); // regenerated on demand
+    let _ = captili_capture::save_thumbnail_jpeg(img, &thumb_path(&path)); // regenerated on demand
     if s.copy_enabled() {
         if let Err(e) = copy_image_to_clipboard(img) {
             tracing::warn!(error = %e, "copy capture to clipboard");
@@ -131,7 +131,7 @@ fn present_capture(
 /// Open a file in the OS default app (no console flash, unlike `cmd start`).
 /// Off the UI thread: ShellExecuteW delegates to COM activation, DDE and any
 /// shell extension the machine has installed, so how long it takes is not ours
-/// to predict — on the UI thread a slow one freezes every Clipo window.
+/// to predict — on the UI thread a slow one freezes every Captili window.
 fn open_in_default_app(path: &Path) {
     let path = path.to_path_buf();
     std::thread::spawn(move || {
@@ -343,36 +343,36 @@ fn sync_gif_playback(viewer: &ViewerWindow, path: &Path) {
     });
 }
 
-/// Sidecar thumbnail path: `%LOCALAPPDATA%\Clipo\thumbs\<filename>.jpg`.
+/// Sidecar thumbnail path: `%LOCALAPPDATA%\Captili\thumbs\<filename>.jpg`.
 pub(crate) fn thumb_path(src: &Path) -> PathBuf {
     let dir = dirs::data_local_dir()
         .unwrap_or_else(std::env::temp_dir)
-        .join("Clipo")
+        .join("Captili")
         .join("thumbs");
     let _ = std::fs::create_dir_all(&dir);
     let name = src.file_name().and_then(|s| s.to_str()).unwrap_or("thumb");
     dir.join(format!("{name}.jpg"))
 }
 
-/// The capture folder — the user's chosen one, or `Pictures\Clipo` by default.
+/// The capture folder — the user's chosen one, or `Pictures\Captili` by default.
 pub(crate) fn capture_dir() -> PathBuf {
     load_settings()
         .capture_folder
         .filter(|s| !s.is_empty()).map_or_else(|| {
             dirs::picture_dir()
                 .unwrap_or_else(std::env::temp_dir)
-                .join("Clipo")
+                .join("Captili")
         }, PathBuf::from)
 }
 
-/// `<capture-folder>\clipo-<ms>.<ext>`, creating the folder.
+/// `<capture-folder>\captili-<ms>.<ext>`, creating the folder.
 pub(crate) fn capture_path(ext: &str) -> PathBuf {
     let base = capture_dir();
     let _ = std::fs::create_dir_all(&base);
     let ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis());
-    base.join(format!("clipo-{ms}.{ext}"))
+    base.join(format!("captili-{ms}.{ext}"))
 }
 
 /// Open the lightbox viewer on `path`, browsing its folder siblings.
@@ -491,7 +491,8 @@ const HISTORY_H: f32 = 680.0;
 
 /// Handler for a second launch forwarded over the single-instance pipe.
 type ReopenFn = Box<dyn Fn(Option<PathBuf>)>;
-
+/// Opens the classic window list from the overlay's Tab fallback.
+type WindowListOpener = Rc<dyn Fn()>;
 /// Finishes a stopped recording once its file is complete: poster frame, stash
 /// the path, show the actions panel. Installed in `main` (it needs UI-thread
 /// state) and called from the recorder's worker thread via the event loop.
@@ -585,11 +586,11 @@ fn open_ocr_lazy(path: PathBuf) {
     run_ocr_for(path, weak);
 }
 
-/// Logging to stderr: warn+ by default; `CLIPO_LOG=debug` for dev detail.
+/// Logging to stderr: warn+ by default; `CAPTILI_LOG=debug` for dev detail.
 /// info/debug are dev-only (stripped per slice); warn/error are kept. A plain
 /// level filter (no env-filter/regex) keeps the binary lean.
 fn install_tracing() {
-    let level = match std::env::var("CLIPO_LOG").as_deref() {
+    let level = match std::env::var("CAPTILI_LOG").as_deref() {
         Ok("trace") => tracing::Level::TRACE,
         Ok("debug") => tracing::Level::DEBUG,
         Ok("info") => tracing::Level::INFO,
@@ -599,7 +600,7 @@ fn install_tracing() {
     let _ = tracing_subscriber::fmt().with_max_level(level).with_target(false).compact().try_init();
 }
 
-/// Hand the editor its text fonts. `clipo-image` rasterises glyphs but has no
+/// Hand the editor its text fonts. `captili-image` rasterises glyphs but has no
 /// business knowing where an OS keeps its font files — that is the one piece of
 /// platform knowledge the pixel code used to carry (hardcoded `C:\Windows\Fonts`
 /// paths), and it now enters from out here. When the Linux shell lands this
@@ -610,7 +611,7 @@ fn install_tracing() {
 /// draws nothing.
 fn install_editor_fonts() {
     let f = |name: &str| PathBuf::from(r"C:\Windows\Fonts").join(name);
-    clipo_image::set_font_paths([
+    captili_image::set_font_paths([
         vec![f("segoeui.ttf"), f("arial.ttf")],  // 0 sans
         vec![f("times.ttf"), f("georgia.ttf")],  // 1 serif
         vec![f("consola.ttf"), f("cour.ttf")],   // 2 mono
@@ -621,7 +622,7 @@ fn install_editor_fonts() {
 fn main() -> Result<(), slint::PlatformError> {
     install_tracing();
     install_editor_fonts();
-    // Single instance: if another Clipo already owns the pipe, forward our
+    // Single instance: if another Captili already owns the pipe, forward our
     // argument (image path, or empty) to it and exit — no stacked tray copies.
     let forward = std::env::args()
         .skip(1)
@@ -729,7 +730,7 @@ fn main() -> Result<(), slint::PlatformError> {
     // History grid actions (filter/delete/gif/edit/ocr/copy/reveal/open).
     wire_history(&history_w, &viewer_w, &viewer_state, &editor_state);
 
-    // Real capture engine (DXGI worker thread) — reused from the Clipo backend.
+    // Real capture engine (DXGI worker thread) — reused from the Captili backend.
     let engine = CaptureEngine::start();
     let handle = match &engine {
         Ok(e) => Some(e.handle()),
@@ -778,11 +779,11 @@ fn main() -> Result<(), slint::PlatformError> {
     wire_viewer(&viewer_w, &viewer_state, &editor_state);
 
     // The region-selection overlay is a dedicated Win32 layered window (the
-    // clipo-overlay crate) rather than a Slint window: it freezes the desktop and
+    // captili-overlay crate) rather than a Slint window: it freezes the desktop and
     // composites the dim + magnifier + selection with BitBlt/UpdateLayeredWindow,
     // so it never flashes (no per-frame scene rebuild). Results arrive on a
     // channel.
-    let overlay = Rc::new(Overlay::spawn().expect("spawn clipo-overlay"));
+    let overlay = Rc::new(Overlay::spawn().expect("spawn captili-overlay"));
 
     // Global hotkeys — registered on the main thread from the saved/default
     // combos; events arrive on a channel polled in the tray-menu timer. Shared
@@ -812,11 +813,18 @@ fn main() -> Result<(), slint::PlatformError> {
     // Recording can target the full screen or a dragged region. `overlay_records`
     // routes the overlay's selection: true → start a recording of the rect,
     // false → screenshot it. `start_recording` begins a capture of any rect + shows
-    // the bar; `open_region_overlay` shows the clipo-overlay selection window
+    // the bar; `open_region_overlay` shows the captili-overlay selection window
     // (callers set `overlay_records` and hide their own menu first).
     let overlay_records = Rc::new(Cell::new(false));
     // Same overlay, but the selection runs OCR on the crop instead of saving it.
     let overlay_ocr = Rc::new(Cell::new(false));
+    // And once more for the on-screen window picker: hover outlines a
+    // window, click captures it, Tab falls back to the list (minimized
+    // windows are only reachable there).
+    let overlay_window = Rc::new(Cell::new(false));
+    // Filled once the list picker exists below; the overlay drain reads it
+    // on Tab. A slot keeps the two closures independent of declaration order.
+    let open_window_list_slot: Rc<RefCell<Option<WindowListOpener>>> = Rc::new(RefCell::new(None));
     let start_recording: Rc<dyn Fn(Rect)> = {
         let bar = rec_bar.as_weak();
         let overlay = overlay.clone();
@@ -857,7 +865,7 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         })
     };
-    // clipo-overlay posts Confirmed(rect)/Cancelled from its own thread over a
+    // captili-overlay posts Confirmed(rect)/Cancelled from its own thread over a
     // channel. A repeated timer drains it on the UI thread WHILE a selection is
     // live and stops itself on the first event — so idle stays poll-free. `rect`
     // is already virtual-desktop pixels, so the pixels come straight from a fresh
@@ -875,8 +883,14 @@ fn main() -> Result<(), slint::PlatformError> {
         let records = overlay_records.clone();
         let ocr_mode = overlay_ocr.clone();
         let start_recording = start_recording.clone();
+        let window_mode = overlay_window.clone();
+        let list_slot = open_window_list_slot.clone();
         Rc::new(move || {
-            overlay.toggle(load_settings().magnifier_enabled());
+            if window_mode.replace(false) {
+                overlay.toggle_window_picker();
+            } else {
+                overlay.toggle(load_settings().magnifier_enabled());
+            }
             let overlay = overlay.clone();
             let drain_stop = drain.clone();
             let events = events.clone();
@@ -887,6 +901,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let records = records.clone();
             let ocr_mode = ocr_mode.clone();
             let start_recording = start_recording.clone();
+            let list_slot = list_slot.clone();
             drain.start(slint::TimerMode::Repeated, Duration::from_millis(16), move || {
                 let Ok(event) = events.try_recv() else { return };
                 overlay.mark_hidden();
@@ -896,6 +911,15 @@ fn main() -> Result<(), slint::PlatformError> {
                     OverlayEvent::Cancelled => {
                         records.set(false);
                         ocr_mode.set(false);
+                        return;
+                    }
+                    OverlayEvent::SwitchToList => {
+                        // The overlay is gone; open the list for windows the
+                        // hover picker cannot reach (minimized).
+                        let list = list_slot.borrow().clone();
+                        if let Some(list) = list {
+                            list();
+                        }
                         return;
                     }
                 };
@@ -917,7 +941,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 if ocr_mode.replace(false) {
                     // OCR isn't a screenshot: PNG to a temp file (no history entry),
                     // then recognise off-thread.
-                    let tmp = std::env::temp_dir().join("clipo-ocr.png");
+                    let tmp = std::env::temp_dir().join("captili-ocr.png");
                     if save_png(&img, &tmp).is_ok() {
                         open_ocr_lazy(tmp);
                     }
@@ -969,61 +993,39 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     });
 
-    // "Capture window" → a list of every running top-level window (icon + title
-    // + resolution). Click a row → focus that window and capture its bounds. The
-    // row index maps back to `win_list` (HWNDs are i64, wider than Slint's i32).
+    // "Capture window" → the on-screen picker: hovering outlines the window
+    // under the cursor and a click captures it. Tab inside the overlay opens
+    // the list below, which stays the only way to reach minimized windows.
+    menu_w.on_capture_window({
+        let menu = menu_w.as_weak();
+        let window_mode = overlay_window;
+        let open = open_region_overlay.clone();
+        move || {
+            if let Some(m) = menu.upgrade() {
+                let _ = m.hide();
+            }
+            window_mode.set(true);
+            // Defer so the menu is fully gone before the overlay freezes.
+            let open = open.clone();
+            slint::Timer::single_shot(Duration::from_millis(40), move || open());
+        }
+    });
+    // The list picker: every running top-level window (icon + title +
+    // resolution). Click a row → focus that window and capture its bounds.
+    // The row index maps back to `win_list` (HWNDs are i64, wider than
+    // Slint's i32).
     let picker = WindowPickerWindow::new()?;
     let win_list: Rc<RefCell<Vec<WindowInfo>>> = Rc::new(RefCell::new(Vec::new()));
     let win_model = Rc::new(slint::VecModel::<WinRow>::default());
     picker.set_windows(win_model.clone().into());
     wire_drag!(picker);
-    menu_w.on_capture_window({
-        let menu = menu_w.as_weak();
-        let picker = picker.as_weak();
-        let win_list = win_list.clone();
-        let model = win_model;
-        move || {
-            if let Some(m) = menu.upgrade() {
-                let _ = m.hide();
-            }
-            let picker = picker.clone();
-            let win_list = win_list.clone();
-            let model = model.clone();
-            // Defer so the menu is fully gone before we enumerate + show.
-            slint::Timer::single_shot(Duration::from_millis(40), move || {
-                let wins = enumerate_capturable_windows();
-                let rows: Vec<WinRow> = wins
-                    .iter()
-                    .map(|w| {
-                        // Icons resolve inline (a few ms each) — fine for the
-                        // handful of top-level windows a desktop has open.
-                        let icon = extract_window_icon(w.id).as_deref().and_then(icon_to_image);
-                        WinRow {
-                            title: w.title.clone().into(),
-                            resolution: if w.width > 0 && w.height > 0 {
-                                format!("{} × {}", w.width, w.height).into()
-                            } else {
-                                slint::SharedString::new()
-                            },
-                            has_icon: icon.is_some(),
-                            icon: icon.unwrap_or_default(),
-                        }
-                    })
-                    .collect();
-                model.set_vec(rows);
-                *win_list.borrow_mut() = wins;
-                if let Some(p) = picker.upgrade() {
-                    show_centered(&p, 540.0, 460.0);
-                }
-            });
-        }
-    });
     picker.on_picked({
         let picker = picker.as_weak();
         let actions = actions_w.as_weak();
         let current = current.clone();
         let actions_dismiss = actions_dismiss.clone();
         let handle = handle.clone();
+        let win_list = win_list.clone();
         move |index| {
             if let Some(p) = picker.upgrade() {
                 let _ = p.hide();
@@ -1057,6 +1059,38 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         }
     });
+    // Tab inside the overlay lands here: enumerate and show the list.
+    let open_window_list: Rc<dyn Fn()> = {
+        let picker = picker.as_weak();
+        let model = win_model;
+        Rc::new(move || {
+            let wins = enumerate_capturable_windows();
+            let rows: Vec<WinRow> = wins
+                .iter()
+                .map(|w| {
+                    // Icons resolve inline (a few ms each) — fine for the
+                    // handful of top-level windows a desktop has open.
+                    let icon = extract_window_icon(w.id).as_deref().and_then(icon_to_image);
+                    WinRow {
+                        title: w.title.clone().into(),
+                        resolution: if w.width > 0 && w.height > 0 {
+                            format!("{} × {}", w.width, w.height).into()
+                        } else {
+                            slint::SharedString::new()
+                        },
+                        has_icon: icon.is_some(),
+                        icon: icon.unwrap_or_default(),
+                    }
+                })
+                .collect();
+            model.set_vec(rows);
+            *win_list.borrow_mut() = wins;
+            if let Some(p) = picker.upgrade() {
+                show_centered(&p, 540.0, 460.0);
+            }
+        })
+    };
+    *open_window_list_slot.borrow_mut() = Some(open_window_list);
 
     // "Timer" → centered countdown, then a fullscreen grab (time to arrange the
     // screen / open a menu that would close on focus loss). Click/Esc cancels.
@@ -1218,7 +1252,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 // Poster: DXGI is free now; grab one frame of the recorded rect.
                 if let Some(h) = handle.as_ref() {
                     if let Ok(frame) = h.capture_region(rect) {
-                        let _ = clipo_capture::save_thumbnail_jpeg(&frame, &thumb_path(&path));
+                        let _ = captili_capture::save_thumbnail_jpeg(&frame, &thumb_path(&path));
                     }
                 }
                 *current.borrow_mut() = Some(path.clone());
@@ -1356,7 +1390,7 @@ fn main() -> Result<(), slint::PlatformError> {
 
 
     let _tray = TrayIconBuilder::new()
-        .with_tooltip("Clipo Native (Slint)")
+        .with_tooltip("Captili Native (Slint)")
         .with_icon(tray_icon_image())
         .build()
         .expect("build tray icon");
@@ -1759,7 +1793,7 @@ fn wire_viewer(
         let viewer = viewer_w.as_weak();
         move || {
             if let Some(p) = current_viewer_path(&state) {
-                if let Ok(img) = clipo_capture::decode_to_bgra(&p) {
+                if let Ok(img) = captili_capture::decode_to_bgra(&p) {
                     if let Err(e) = copy_image_to_clipboard(&img) {
                         tracing::warn!(error = %e, "copy to clipboard");
                     } else if let Some(v) = viewer.upgrade() {
@@ -1915,7 +1949,7 @@ fn wire_actions(
         let current = current.clone();
         move || {
             if let Some(p) = current.borrow().as_ref() {
-                match clipo_capture::decode_to_bgra(p) {
+                match captili_capture::decode_to_bgra(p) {
                     Ok(img) => {
                         if let Err(e) = copy_image_to_clipboard(&img) {
                             tracing::warn!(error = %e, "copy to clipboard");
@@ -2172,7 +2206,7 @@ fn wire_history(
     history_w.on_copy_capture({
         let w = history_w.as_weak();
         move |path| {
-            if let Ok(img) = clipo_capture::decode_to_bgra(&PathBuf::from(path.as_str())) {
+            if let Ok(img) = captili_capture::decode_to_bgra(&PathBuf::from(path.as_str())) {
                 if let Err(e) = copy_image_to_clipboard(&img) {
                     tracing::warn!(error = %e, "copy to clipboard");
                 } else if let Some(h) = w.upgrade() {
@@ -2236,7 +2270,7 @@ fn wire_history(
 /// Wire the Settings window's Windows half — theme, autostart, the file
 /// association, the folder picker, the upload test, shortcuts (rebind/reset),
 /// the signed update and reset-all. Everything whose whole effect is a line in
-/// settings.json is installed by `clipo_ui::wire_persisted_settings` instead.
+/// settings.json is installed by `captili_ui::wire_persisted_settings` instead.
 ///
 /// `apply_theme` + `hk_state` are moved in (reset-all consumes both; every
 /// other user cloned earlier).
@@ -2256,11 +2290,11 @@ fn wire_settings(
     });
 
     // Push every persisted value into the window's controls.
-    clipo_ui::populate_settings(settings_w, &capture_dir());
+    captili_ui::populate_settings(settings_w, &capture_dir());
     // Every control whose whole effect is a line in settings.json. What is left
     // below is what acts on Windows: autostart, the association, the hotkeys,
     // the signed update, the folder picker and the upload test.
-    clipo_ui::wire_persisted_settings(settings_w);
+    captili_ui::wire_persisted_settings(settings_w);
     settings_w.on_toggle_autostart(|on| {
         let mut s = load_settings();
         s.autostart = on;
@@ -2302,7 +2336,7 @@ fn wire_settings(
         let w = settings_w.as_weak();
         move || {
             let Some(sw) = w.upgrade() else { return };
-            let s = clipo_ui::apply_upload_fields(&sw);
+            let s = captili_ui::apply_upload_fields(&sw);
             if !s.upload_ready() {
                 sw.set_upload_status(6); // fields incomplete
                 return;
@@ -2435,14 +2469,14 @@ fn wire_settings(
 
     // About tab: build identity + diagnostics + factory reset.
     settings_w.set_app_version(env!("CARGO_PKG_VERSION").into());
-    settings_w.set_app_commit(env!("CLIPO_COMMIT").into());
-    settings_w.set_app_commit_date(env!("CLIPO_COMMIT_DATE").into());
+    settings_w.set_app_commit(env!("CAPTILI_COMMIT").into());
+    settings_w.set_app_commit_date(env!("CAPTILI_COMMIT_DATE").into());
     settings_w.on_copy_diagnostic(|| {
         copy_text(&format!(
-            "Clipo {}\nCommit: {}\nBuilt: {}",
+            "Captili {}\nCommit: {}\nBuilt: {}",
             env!("CARGO_PKG_VERSION"),
-            env!("CLIPO_COMMIT"),
-            env!("CLIPO_COMMIT_DATE"),
+            env!("CAPTILI_COMMIT"),
+            env!("CAPTILI_COMMIT_DATE"),
         ));
     });
     settings_w.on_check_updates({
@@ -2525,7 +2559,7 @@ fn wire_settings(
             apply_theme(match s.theme_mode { 1 => false, 2 => true, _ => os_prefers_dark() });
             set_autostart(s.autostart);
             set_image_association(s.open_with_images);
-            clipo_ui::populate_settings(&sw, &capture_dir());
+            captili_ui::populate_settings(&sw, &capture_dir());
             {
                 let mut state = st.borrow_mut();
                 for (i, &combo) in HK_DEFAULTS.iter().enumerate() {
@@ -2667,7 +2701,7 @@ mod tests {
         assert!(parse_semver("1.2.0") > parse_semver("1.1.9"));
     }
 
-    // `aspect_dims` moved to clipo-image along with the rest of the editor
+    // `aspect_dims` moved to captili-image along with the rest of the editor
     // maths, and is covered there (plus the never-shrink case this one missed).
     // Testing it from both places would only let the two copies drift.
 

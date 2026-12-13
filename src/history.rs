@@ -129,7 +129,7 @@ struct DecodedThumb {
 /// decoder, bypassing Slint's path-keyed image cache (which won't reload a file
 /// edited in place — slint-ui/slint discussion #2527).
 fn decode_thumb(tp: &std::path::Path) -> Option<DecodedThumb> {
-    let mut img = clipo_capture::decode_to_bgra(tp).ok()?;
+    let mut img = captili_capture::decode_to_bgra(tp).ok()?;
     for px in img.bgra.as_chunks_mut::<4>().0 {
         px.swap(0, 2); // BGRA → RGBA
     }
@@ -172,8 +172,8 @@ pub fn populate_history(history: &slint::Weak<HistoryWindow>) {
             .map(|p| {
                 let tp = thumb_path(p);
                 if !tp.exists() {
-                    if let Ok(img) = clipo_capture::decode_to_bgra(p) {
-                        let _ = clipo_capture::save_thumbnail_jpeg(&img, &tp);
+                    if let Ok(img) = captili_capture::decode_to_bgra(p) {
+                        let _ = captili_capture::save_thumbnail_jpeg(&img, &tp);
                     }
                 }
                 let ms = std::fs::metadata(p)

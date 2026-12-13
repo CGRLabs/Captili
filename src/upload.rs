@@ -1,6 +1,6 @@
 //! WinHTTP transport for the bring-your-own-keys S3 / R2 upload.
 //!
-//! The signing moved to the `clipo-net` crate, which is platform-free and
+//! The signing moved to the `captili-net` crate, which is platform-free and
 //! carries the tests: this file is now only sockets. That split is what lets
 //! the canonical-request construction be exercised without a network and a
 //! Windows box — a signature that differs from the server's by one newline
@@ -23,11 +23,11 @@ use windows::Win32::Networking::WinHttp::{
     WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE,
 };
 
-use clipo_net::Endpoint;
+use captili_net::Endpoint;
 // Re-exported so `settings.rs` keeps constructing `upload::S3Target` unchanged.
-pub use clipo_net::S3Target;
+pub use captili_net::S3Target;
 
-const USER_AGENT: &str = "Clipo/0.1 (+https://github.com/0hgawa/Clipo)";
+const USER_AGENT: &str = "Captili/0.1 (+https://github.com/0hgawa/Clipo)";
 const CHUNK: usize = 64 * 1024;
 
 const DNS_TIMEOUT_MS: i32 = 10_000;
@@ -78,8 +78,8 @@ pub fn upload(
     key: &str,
     content_type: &str,
 ) -> Result<String, UploadError> {
-    let (amz_date, date_stamp) = clipo_net::now_timestamps();
-    let signed = clipo_net::sign_put(target, key, content_type, bytes, &amz_date, &date_stamp);
+    let (amz_date, date_stamp) = captili_net::now_timestamps();
+    let signed = captili_net::sign_put(target, key, content_type, bytes, &amz_date, &date_stamp);
 
     let user_agent = wide(USER_AGENT);
     let session = Handle::new(
@@ -149,7 +149,7 @@ pub fn upload(
     )?;
 
     // Order matters only in that Authorization must be computed over exactly
-    // these values; clipo-net returns them already in signing order.
+    // these values; captili-net returns them already in signing order.
     for (name, value) in &signed.headers {
         add_header(&request, &format!("{name}: {value}"))?;
     }
@@ -170,11 +170,11 @@ pub fn upload(
 
     let status = status_code(&request)?;
     if status == 200 || status == 204 {
-        Ok(clipo_net::object_url(target.public_url, key))
+        Ok(captili_net::object_url(target.public_url, key))
     } else {
         let raw = read_response_bytes(&request, 16 * 1024).unwrap_or_default();
         let body = String::from_utf8_lossy(&raw).into_owned();
-        let detail = clipo_net::s3_error_message(&body).unwrap_or(body);
+        let detail = captili_net::s3_error_message(&body).unwrap_or(body);
         Err(UploadError::Rejected { status, body: detail })
     }
 }
@@ -195,7 +195,7 @@ pub fn get(url: &str) -> Result<String, UploadError> {
     String::from_utf8(http_get_bytes(url, 16 * 1024)?).map_err(|_| UploadError::NotUtf8)
 }
 
-/// Download `url` as raw bytes (the update `clipo.exe`; 256 MiB ceiling). Follows
+/// Download `url` as raw bytes (the update `captili.exe`; 256 MiB ceiling). Follows
 /// the GitHub release redirect automatically. Blocking — call from a worker.
 pub fn download(url: &str) -> Result<Vec<u8>, UploadError> {
     http_get_bytes(url, 256 * 1024 * 1024)
@@ -203,7 +203,7 @@ pub fn download(url: &str) -> Result<Vec<u8>, UploadError> {
 
 fn http_get_bytes(url: &str, max: usize) -> Result<Vec<u8>, UploadError> {
     let endpoint = Endpoint::parse(url);
-    let path = clipo_net::path_of(url);
+    let path = captili_net::path_of(url);
     let user_agent = wide(USER_AGENT);
     let session = Handle::new(
         // SAFETY: `user_agent` is a NUL-terminated UTF-16 buffer that outlives

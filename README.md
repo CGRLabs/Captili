@@ -1,6 +1,6 @@
 <div align="center">
 
-# Clipo
+# Captili
 
 **Fast, lightweight native screenshot + screen recording.**
 
@@ -45,7 +45,7 @@ https://github.com/user-attachments/assets/51b3c41c-c88d-4259-baa1-4ef6fffd289d
 
 ### Quality of life
 - **All-in-one menu** (`PrintScreen`) — one bar at the top of the screen with every capture mode
-- Single-instance (no stacked tray copies), **"Open with Clipo"** file association, launch-at-startup, **12 languages**, and a light / dark / system theme
+- Single-instance (no stacked tray copies), **"Open with Captili"** file association, launch-at-startup, **12 languages**, and a light / dark / system theme
 - Single process → low idle RAM; rounded, themed, borderless windows
 
 ---
@@ -74,14 +74,14 @@ https://github.com/user-attachments/assets/51b3c41c-c88d-4259-baa1-4ef6fffd289d
 
 ## Download
 
-Grab the latest **`Clipo-Setup.exe`** from the [**Releases**](../../releases/latest) page and run it.
+Grab the latest **`Captili-Setup.exe`** from the [**Releases**](../../releases/latest) page and run it.
 
 The installer is **per-user — no admin, no UAC**. It installs to
-`%LOCALAPPDATA%\Programs\Clipo`, adds Start-menu / desktop shortcuts and an
+`%LOCALAPPDATA%\Programs\Captili`, adds Start-menu / desktop shortcuts and an
 uninstaller (Add/Remove Programs), and bundles the ffmpeg sidecar for GIF export.
-Once installed, Clipo keeps itself up to date.
+Once installed, Captili keeps itself up to date.
 
-> **First run:** Clipo isn't code-signed yet, so Windows SmartScreen may show
+> **First run:** Captili isn't code-signed yet, so Windows SmartScreen may show
 > *"Windows protected your PC."* It's not malware — click **More info → Run
 > anyway** to continue.
 
@@ -127,10 +127,10 @@ never uploaded twice.
 
 | What | Where |
 |---|---|
-| Captures (default) | `%USERPROFILE%\Pictures\Clipo` (configurable) |
-| Settings | `%LOCALAPPDATA%\Clipo\settings.json` |
-| Upload-URL cache | `%LOCALAPPDATA%\Clipo\uploads.json` |
-| Thumbnails | `%LOCALAPPDATA%\Clipo\thumbs\` |
+| Captures (default) | `%USERPROFILE%\Pictures\Captili` (configurable) |
+| Settings | `%LOCALAPPDATA%\Captili\settings.json` |
+| Upload-URL cache | `%LOCALAPPDATA%\Captili\uploads.json` |
+| Thumbnails | `%LOCALAPPDATA%\Captili\thumbs\` |
 
 ---
 
@@ -140,12 +140,12 @@ never uploaded twice.
 - **Rust** (stable) — install via [rustup](https://rustup.rs/)
 - **Microsoft Visual Studio Build Tools** with the *Desktop development with C++* workload
 
-The capture engine (`clipo-core` / `clipo-capture`) is **vendored in-repo** under
+The capture engine (`captili-core` / `captili-capture`) is **vendored in-repo** under
 `crates/`, so the build is self-contained — no sibling checkout needed.
 
 ```sh
 cargo build --release
-# the exe lands in target/release/clipo.exe
+# the exe lands in target/release/captili.exe
 ```
 
 GIF export looks for `ffmpeg.exe` next to the executable (or on `PATH`); it's an
@@ -153,7 +153,7 @@ optional feature and degrades gracefully when absent.
 
 ### Linux
 
-Clipo builds for Linux from this same tree. The shells differ — Windows talks
+Captili builds for Linux from this same tree. The shells differ — Windows talks
 to Win32 and DXGI, Linux to xdg-desktop-portal and PipeWire — but everything
 between them is shared: the windows, the editor, the image pipeline, the
 settings schema, the request signing.
@@ -161,12 +161,12 @@ settings schema, the request signing.
 ```sh
 sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
                  libxkbcommon-dev libfontconfig1-dev
-./crates/clipo-linux/install.sh --release
+./crates/captili-linux/install.sh --release
 ```
 
 Install rather than `cargo run`: the GlobalShortcuts portal refuses an app it
 cannot identify, and identity means an installed `.desktop` file plus a process
-the desktop launched. Started from a terminal, Clipo works — with no global
+the desktop launched. Started from a terminal, Captili works — with no global
 shortcuts at all. Launch it from the applications menu instead.
 
 What the session has to provide:
@@ -181,7 +181,7 @@ What the session has to provide:
 Each of those is checked at startup and reported; what is missing is named,
 and the rest keeps working.
 
-The Linux shell is a separate binary for now (`clipo-linux`), which is staging
+The Linux shell is a separate binary for now (`captili-linux`), which is staging
 rather than a fork — every piece of substance is in the crates both sides
 compose. It merges into one binary when the Windows shell stops calling Win32
 directly.
@@ -197,7 +197,7 @@ ten in `.github/workflows/ci.yml`. Adding a crate to that list is a claim that
 it is platform-free, and the job is what checks it.
 
 ### Installer
-The per-user installer (`Clipo-Setup.exe`) and the `latest.json` auto-update
+The per-user installer (`Captili-Setup.exe`) and the `latest.json` auto-update
 manifest are produced by the NSIS script + `build.ps1` kept outside this repo.
 Signing the release requires [minisign](https://jedisct1.github.io/minisign/);
 the matching public key is embedded in the app so a tampered download is rejected

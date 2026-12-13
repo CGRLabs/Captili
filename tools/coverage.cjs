@@ -8,7 +8,7 @@ for (const f of files) {
   let m;
   while ((m = re.exec(t))) msgids.add(m[1].replace(/\\"/g, '"'));
 }
-const po = fs.readFileSync("lang/pt/LC_MESSAGES/clipo.po", "utf8");
+const po = fs.readFileSync("lang/pt/LC_MESSAGES/captili.po", "utf8");
 const poids = new Set([...po.matchAll(/^msgid "((?:[^"\\]|\\.)*)"/gm)].map((m) => m[1].replace(/\\"/g, '"')));
 let hit = 0;
 const miss = [];

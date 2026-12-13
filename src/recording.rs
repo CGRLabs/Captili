@@ -1,8 +1,8 @@
 //! Screen recording: bitrate heuristic + starting a capture session.
 use crate::capture_path;
 use crate::settings::load_settings;
-use clipo_capture::{VideoConfig, VideoRecorder};
-use clipo_core::Rect;
+use captili_capture::{VideoConfig, VideoRecorder};
+use captili_core::Rect;
 use std::path::PathBuf;
 
 /// Convert an MP4 to a sibling `.gif` via the ffmpeg sidecar — 15 fps, native
@@ -14,7 +14,7 @@ use std::path::PathBuf;
 pub fn export_gif(src: &std::path::Path) -> Result<PathBuf, String> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000; // no console flash
-    let ffmpeg = clipo_capture::locate_ffmpeg().ok_or("ffmpeg not found")?;
+    let ffmpeg = captili_capture::locate_ffmpeg().ok_or("ffmpeg not found")?;
     let dst = src.with_extension("gif");
     let filter = "fps=15,scale=w='min(1080,iw)':h=-1:flags=lanczos,split[s0][s1];\
                   [s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer";
@@ -36,10 +36,10 @@ pub fn export_gif(src: &std::path::Path) -> Result<PathBuf, String> {
 
 /// True when the ffmpeg sidecar is available (so the GIF action can show).
 pub fn gif_available() -> bool {
-    clipo_capture::locate_ffmpeg().is_some()
+    captili_capture::locate_ffmpeg().is_some()
 }
 
-pub use clipo_core::recording_bitrate;
+pub use captili_core::recording_bitrate;
 
 
 /// Start recording `rect` (system audio on, mic off) → (recorder, path, rect).

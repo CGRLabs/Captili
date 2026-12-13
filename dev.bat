@@ -12,8 +12,8 @@ set LOG=dev.log
 
 rem Verbose by default: the point of this script is watching a running app, and
 rem at the default (warn) the log shows almost nothing. Values: trace, debug,
-rem info, warn, error. Override with:  set CLIPO_LOG=info  &&  dev.bat
-if not defined CLIPO_LOG set CLIPO_LOG=debug
+rem info, warn, error. Override with:  set CAPTILI_LOG=info  &&  dev.bat
+if not defined CAPTILI_LOG set CAPTILI_LOG=debug
 
 rem A panic on the capture or overlay thread otherwise surfaces as a bare
 rem "thread panicked" with no frames, which is useless when diagnosing.
@@ -24,22 +24,22 @@ rem WARN in the log and nothing on screen. The installed app has a copy, so
 rem borrow it rather than leaving that to be discovered during a recording.
 set FFMPEG_NOTE=
 if not exist "target\debug\ffmpeg.exe" (
-    if exist "%LOCALAPPDATA%\Programs\Clipo\ffmpeg.exe" (
+    if exist "%LOCALAPPDATA%\Programs\Captili\ffmpeg.exe" (
         if not exist "target\debug\" mkdir "target\debug" >nul 2>&1
-        copy /y "%LOCALAPPDATA%\Programs\Clipo\ffmpeg.exe" "target\debug\ffmpeg.exe" >nul
-        echo ffmpeg:     borrowed from the installed Clipo
+        copy /y "%LOCALAPPDATA%\Programs\Captili\ffmpeg.exe" "target\debug\ffmpeg.exe" >nul
+        echo ffmpeg:     borrowed from the installed Captili
     ) else (
         where ffmpeg.exe >nul 2>&1
         if errorlevel 1 set FFMPEG_NOTE=1
     )
 )
 
-echo === Clipo ^(Slint^) dev ===
+echo === Captili ^(Slint^) dev ===
 echo Log file:   %CD%\%LOG%
-echo CLIPO_LOG:  %CLIPO_LOG%
+echo CAPTILI_LOG:  %CAPTILI_LOG%
 if defined FFMPEG_NOTE echo Note:       no ffmpeg.exe - recordings will have NO AUDIO, and GIF export is off
 echo.
-echo Clipo lives in the tray - look for its icon once the build finishes.
+echo Captili lives in the tray - look for its icon once the build finishes.
 echo.
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "& { cargo run 2>&1 | Tee-Object -FilePath '%LOG%'; exit $LASTEXITCODE }"

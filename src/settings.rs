@@ -1,30 +1,35 @@
 //! User settings: JSON persistence, upload/update helpers, autostart and the
-//! "open images with Clipo" file association.
+//! "open images with Captili" file association.
 use crate::{copy_text, upload};
 use std::path::Path;
 
-// The schema, its defaults and its persistence moved to clipo-settings, which
+// The schema, its defaults and its persistence moved to captili-settings, which
 // builds on any OS and carries the tests. What is left here is what *acts* on a
 // setting — autostart, the file association, the signed self-update — and those
 // are Win32 to the core. Re-exported wholesale so `settings::…` call sites
 // throughout the app are untouched by the move.
-pub use clipo_settings::*;
+pub use captili_settings::*;
 
 
 // ─────── update check + self-update ───────
 
 /// The release feed: a small JSON manifest published with each GitHub release.
 /// Schema: `{ version, platforms: { "windows-x86_64": { url, signature } } }`,
-/// where `signature` is the raw minisign `.minisig` text for the new `clipo.exe`.
-pub const UPDATE_FEED: &str = "https://github.com/0hgawa/Clipo/releases/latest/download/latest.json";
+/// where `signature` is the raw minisign `.minisig` text for the new `captili.exe`.
+///
+/// Points at Captili, not the upstream Clipo repo: an upstream release would
+/// verify against the same embedded key and rebrand the install back. The URL
+/// is a placeholder until Captili publishes its own releases (a failed check
+/// surfaces as an error only when the user asks for one).
+pub const UPDATE_FEED: &str = "https://github.com/0hgawa/Captili/releases/latest/download/latest.json";
 
-/// minisign public key (the base64 key line) the downloaded `clipo.exe` must be
-/// signed with. The matching secret key (`.keys/clipo.key`) signs it at release
+/// minisign public key (the base64 key line) the downloaded `captili.exe` must be
+/// signed with. The matching secret key (`.keys/captili.key`) signs it at release
 /// time (see installer/build.ps1). A tampered or unsigned download is rejected
 /// before it ever replaces the running binary.
 const UPDATE_PUBKEY: &str = "RWQVALBm0h7qFoqFzRiHilRh0PZodqrBZKlPcF6SJg/nTuhSStmOIMzP";
 
-/// A newer release: version, the new `clipo.exe` URL, and its minisign
+/// A newer release: version, the new `captili.exe` URL, and its minisign
 /// signature — all that's needed to download, verify and swap it in.
 #[derive(Clone)]
 pub struct UpdateInfo {
@@ -52,7 +57,7 @@ pub fn check_update_blocking() -> Result<Option<UpdateInfo>, String> {
     }))
 }
 
-/// Download the new `clipo.exe`, verify its minisign signature against the
+/// Download the new `captili.exe`, verify its minisign signature against the
 /// embedded public key, and swap it in for the running executable in place (the
 /// per-user install dir is writable without elevation). The caller then
 /// relaunches and exits so the new image takes over. Only the app binary is
@@ -61,7 +66,7 @@ pub fn check_update_blocking() -> Result<Option<UpdateInfo>, String> {
 pub fn download_and_apply_update(info: &UpdateInfo) -> Result<(), String> {
     let bytes = upload::download(&info.url).map_err(|e| e.to_string())?;
     verify_signature(&bytes, &info.signature)?;
-    let staged = std::env::temp_dir().join("clipo-update.exe");
+    let staged = std::env::temp_dir().join("captili-update.exe");
     std::fs::write(&staged, &bytes).map_err(|e| format!("write update: {e}"))?;
     self_replace::self_replace(&staged).map_err(|e| format!("replace executable: {e}"))?;
     let _ = std::fs::remove_file(&staged);
@@ -125,12 +130,12 @@ pub fn test_upload_blocking(s: &Settings) -> Result<(), String> {
         bucket: &s.r2_bucket,
         public_url: &s.r2_public_url,
     };
-    upload::upload(&target, b"clipo connection test", "clipo-connection-test.txt", "text/plain")
+    upload::upload(&target, b"captili connection test", "captili-connection-test.txt", "text/plain")
         .map(|_| ())
         .map_err(|e| e.to_string())
 }
 
-/// Register/unregister "Clipo" under HKCU…\Run so it launches at login.
+/// Register/unregister "Captili" under HKCU…\Run so it launches at login.
 pub fn set_autostart(enabled: bool) {
     use winreg::enums::{HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE};
     let hkcu = winreg::RegKey::predef(HKEY_CURRENT_USER);
@@ -144,11 +149,11 @@ pub fn set_autostart(enabled: bool) {
         if let Ok(exe) = std::env::current_exe() {
             // `--startup` marks the login launch so `main()` stays silent in the
             // tray instead of popping the capture menu (a bare launch does).
-            if let Err(e) = run.set_value("Clipo", &format!("\"{}\" --startup", exe.display())) {
+            if let Err(e) = run.set_value("Captili", &format!("\"{}\" --startup", exe.display())) {
                 tracing::warn!(error = %e, "enable autostart");
             }
         }
-    } else if let Err(e) = run.delete_value("Clipo") {
+    } else if let Err(e) = run.delete_value("Captili") {
         tracing::warn!(error = %e, "disable autostart");
     }
 }
@@ -187,12 +192,12 @@ pub fn release_print_screen() {
     }
 }
 
-/// Image extensions Clipo offers to open. Per-user (HKCU), reversible, no admin.
+/// Image extensions Captili offers to open. Per-user (HKCU), reversible, no admin.
 pub const ASSOC_EXTS: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
-pub const ASSOC_PROGID: &str = "Clipo.Image";
+pub const ASSOC_PROGID: &str = "Captili.Image";
 
-/// Add/remove the HKCU "Open with Clipo" association (a ProgID + OpenWithProgids
-/// entries). Doesn't hijack the system default — Clipo just appears in "Open with".
+/// Add/remove the HKCU "Open with Captili" association (a ProgID + OpenWithProgids
+/// entries). Doesn't hijack the system default — Captili just appears in "Open with".
 pub fn set_image_association(enabled: bool) {
     use winreg::enums::{HKEY_CURRENT_USER, KEY_SET_VALUE};
     let hkcu = winreg::RegKey::predef(HKEY_CURRENT_USER);
@@ -200,7 +205,7 @@ pub fn set_image_association(enabled: bool) {
         let Ok(exe) = std::env::current_exe() else { return };
         let exe = exe.display().to_string();
         if let Ok((k, _)) = hkcu.create_subkey(format!(r"Software\Classes\{ASSOC_PROGID}")) {
-            let _ = k.set_value("", &"Clipo Image");
+            let _ = k.set_value("", &"Captili Image");
         }
         if let Ok((k, _)) = hkcu.create_subkey(format!(r"Software\Classes\{ASSOC_PROGID}\DefaultIcon")) {
             // Document-style image icon embedded as resource id 2 (see app.rc).

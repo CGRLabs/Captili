@@ -291,7 +291,7 @@ pub fn maximize_work_area(win: &slint::Window) -> bool {
 }
 
 /// Restore (if minimized) and force `win` above the current foreground. Used
-/// for "Open with Clipo" / forwarded launches: that request comes from the
+/// for "Open with Captili" / forwarded launches: that request comes from the
 /// background tray process, so `SetForegroundWindow` alone is ignored and the
 /// viewer stays behind (or stuck minimized). The brief TOPMOST flip beats that
 /// guard, then drops back so the window isn't pinned over everything.

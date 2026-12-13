@@ -16,43 +16,43 @@ license = "Apache-2.0"
 authors = ["Ohgawa"]
 
 [workspace.dependencies]
-clipo-core = { path = "crates/clipo-core" }
-clipo-capture = { path = "crates/clipo-capture" }
-clipo-overlay = { path = "crates/clipo-overlay" }
+captili-core = { path = "crates/captili-core" }
+captili-capture = { path = "crates/captili-capture" }
+captili-overlay = { path = "crates/captili-overlay" }
 # The platform-free half of the editor. Unlike the crates above it builds on any
-# OS, so `cargo test -p clipo-image` runs on Linux too — which is exactly how we
+# OS, so `cargo test -p captili-image` runs on Linux too — which is exactly how we
 # keep it honest: the day something Win32 leaks in, that build stops compiling.
-clipo-image = { path = "crates/clipo-image" }
+captili-image = { path = "crates/captili-image" }
 # AWS SigV4 + endpoint parsing for the bring-your-own-keys upload. Also builds
 # anywhere; only the sockets under it are platform-specific.
-clipo-net = { path = "crates/clipo-net" }
+captili-net = { path = "crates/captili-net" }
 # The platform seam: coarse-grained, so it is crossed once per user action
 # rather than once per frame. See the crate docs for why that matters.
-clipo-platform = { path = "crates/clipo-platform" }
+captili-platform = { path = "crates/captili-platform" }
 # The selection overlay. Not platform code — both systems draw it themselves —
 # so it is one implementation that happens to build anywhere Slint does.
-clipo-selection = { path = "crates/clipo-selection" }
+captili-selection = { path = "crates/captili-selection" }
 # The settings schema and its persistence. What *acts* on a setting — autostart,
 # file association, self-update — stays platform-side; the shape does not.
 # Every window the app shows, compiled once and shared by both shells.
-clipo-ui = { path = "crates/clipo-ui" }
-# The annotation editor's callback wiring; the maths is in clipo-image.
-clipo-editor = { path = "crates/clipo-editor" }
-clipo-settings = { path = "crates/clipo-settings" }
+captili-ui = { path = "crates/captili-ui" }
+# The annotation editor's callback wiring; the maths is in captili-image.
+captili-editor = { path = "crates/captili-editor" }
+captili-settings = { path = "crates/captili-settings" }
 # The Linux shell. Staging only — it merges into the root package once
 # src/main.rs composes the seam instead of calling Win32 directly.
-clipo-ocr = { path = "crates/clipo-ocr" }
-clipo-linux = { path = "crates/clipo-linux" }
+captili-ocr = { path = "crates/captili-ocr" }
+captili-linux = { path = "crates/captili-linux" }
 thiserror = "2"
-# Shared with clipo-image, so the version lives here rather than in two manifests.
+# Shared with captili-image, so the version lives here rather than in two manifests.
 tiny-skia = "0.11"
 ab_glyph = "0.2"
-# Shared with clipo-net (SigV4 timestamps) and the root package (history date
+# Shared with captili-net (SigV4 timestamps) and the root package (history date
 # bucketing). Same reason: one version, one manifest.
 sha2 = "0.10"
 hmac = "0.12"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-# Clipboard, shared by the root package and clipo-platform.
+# Clipboard, shared by the root package and captili-platform.
 arboard = "3"
 # Platform-correct base directories, shared by the root package and the seam.
 dirs = "5"
@@ -109,10 +109,10 @@ doc_markdown = "allow"
 too_long_first_doc_paragraph = "allow"
 
 [package]
-name = "clipo"
+name = "captili"
 version = "0.1.2"
 edition = "2021"
-description = "Clipo — native Windows screenshot + screen recording (Slint). Tray + floating windows, one process."
+description = "Captili — native Windows screenshot + screen recording (Slint). Tray + floating windows, one process."
 authors = ["Ohgawa"]
 license = "Apache-2.0"
 
@@ -121,21 +121,21 @@ slint = { version = "1", features = ["raw-window-handle-06"] }
 raw-window-handle = "0.6"
 # The capture engine (DXGI/D3D11), vendored in-repo under crates/ so this
 # project is self-contained — no reaching into sibling folders.
-clipo-core = { workspace = true }
-clipo-capture = { workspace = true }
-clipo-overlay = { workspace = true }
+captili-core = { workspace = true }
+captili-capture = { workspace = true }
+captili-overlay = { workspace = true }
 # The editor's pixel/geometry/glyph core. src/editor.rs is now just the Slint
 # wiring around it, and re-exports it wholesale so `use editor::…` still works.
-clipo-image = { workspace = true }
+captili-image = { workspace = true }
 # SigV4 signing and endpoint resolution for the upload. src/upload.rs is now
 # only the WinHTTP transport under it.
-clipo-net = { workspace = true }
+captili-net = { workspace = true }
 # The settings schema. src/settings.rs is now only what acts on a setting.
-clipo-settings = { workspace = true }
+captili-settings = { workspace = true }
 # Every window, compiled once here rather than by this package's build script.
-clipo-ui = { workspace = true }
+captili-ui = { workspace = true }
 # The editor's window wiring, shared with the Linux shell.
-clipo-editor = { workspace = true }
+captili-editor = { workspace = true }
 dirs = { workspace = true }
 arboard = { workspace = true }
 # Local-calendar date bucketing for the history (Today/Yesterday/month names).
@@ -156,7 +156,7 @@ minisign-verify = "0.2"
 self-replace = "1"
 thiserror = "2"
 winreg = "0.52"
-# Structured logging. Default level is warn; set CLIPO_LOG=debug for dev.
+# Structured logging. Default level is warn; set CAPTILI_LOG=debug for dev.
 # No env-filter feature on purpose — a plain level filter avoids pulling in
 # the regex engine (~300-500 KiB), keeping the binary lean.
 tracing = "0.1"
@@ -184,7 +184,7 @@ windows = { version = "0.59", features = [
 
 [build-dependencies]
 # Embeds app.rc (the brand .ico) as the exe/taskbar icon — compile-time only.
-# slint-build is gone: clipo-ui compiles the markup now.
+# slint-build is gone: captili-ui compiles the markup now.
 embed-resource = "3"
 
 # Strict bar: pedantic + nursery, with noisy-lint allowances (doc/naming lints

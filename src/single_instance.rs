@@ -1,14 +1,14 @@
 //! Single-instance guard.
 //!
 //! A tray-resident app must not stack copies: clicking the exe or its shortcut
-//! while Clipo is already running should reuse the live instance, not spawn a
+//! while Captili is already running should reuse the live instance, not spawn a
 //! new one. The mechanism is a Windows named pipe.
 //!
 //! The first launch owns the pipe. A later launch connects, forwards its
 //! argument (a media path, or empty for "just show the menu") and waits for the
 //! owner's UI thread to acknowledge that it ran. No acknowledgement means that
 //! thread is wedged: the owner is terminated and we take the pipe ourselves.
-//! Without that probe a hung instance left Clipo unlaunchable — the zombie kept
+//! Without that probe a hung instance left Captili unlaunchable — the zombie kept
 //! the pipe, so every later launch forwarded into the void and exited silently.
 
 use std::io::{Read as _, Write as _};
@@ -81,10 +81,10 @@ impl Drop for ModalGuard {
 }
 
 /// Pipe names are machine-global, so namespace by user to avoid colliding with
-/// another account's Clipo on the same PC.
+/// another account's Captili on the same PC.
 fn pipe_path() -> String {
     let user = std::env::var("USERNAME").unwrap_or_default();
-    format!(r"\\.\pipe\Clipo.SingleInstance.{user}")
+    format!(r"\\.\pipe\Captili.SingleInstance.{user}")
 }
 
 pub enum Instance {
