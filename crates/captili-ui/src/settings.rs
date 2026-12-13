@@ -12,7 +12,8 @@
 use std::path::Path;
 
 use captili_settings::{
-    load_settings, save_settings, tray_action, tray_action_index, Settings, LANGS,
+    load_settings, resolved_language, save_settings, tray_action, tray_action_index, Settings,
+    LANGS,
 };
 
 use slint::ComponentHandle as _;
@@ -28,7 +29,9 @@ pub fn populate_settings(sw: &SettingsWindow, capture_dir: &Path) {
     let s = load_settings();
     sw.set_autostart(s.autostart);
     sw.set_tray_left_click(tray_action_index(&s.tray_left_click));
-    sw.set_language_idx(language_index(&s.language));
+    // The dropdown shows the language the UI is actually in — an unset
+    // preference means the shell's auto default (Arabic / French), not English.
+    sw.set_language_idx(language_index(&resolved_language(&s)));
     sw.set_highlight_cursor(s.highlight_cursor);
     sw.set_rec_cursor(s.record_cursor_enabled());
     sw.set_magnifier(s.magnifier_enabled());

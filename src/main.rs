@@ -660,13 +660,18 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     }
     let menu_w = MenuWindow::new()?;
-    // Apply the saved UI language. Slint requires select_bundled_translation to
+    // Apply the UI language. Slint requires select_bundled_translation to
     // run *after* the first component exists (menu_w above); the @tr strings then
     // re-render reactively and every window built below picks it up. Calling it
     // earlier is a silent no-op — the UI would stay English despite a saved pt/es/…
+    //
+    // Captili ships Arabic-first: with no saved preference the UI is Arabic,
+    // except on a French-locale Windows, which gets French. A language the user
+    // actually chose always wins.
     {
-        let lang = load_settings().language;
-        if !lang.is_empty() && lang != "en" {
+        captili_settings::set_auto_language(&settings::system_language());
+        let lang = settings::resolved_language(&load_settings());
+        if lang != "en" {
             if let Err(e) = slint::select_bundled_translation(&lang) {
                 tracing::warn!(%lang, error = %e, "select_bundled_translation");
             }

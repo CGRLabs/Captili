@@ -8,6 +8,10 @@ Capture a region, window or the whole screen, annotate it, record video with aud
 run OCR, and share — all from the tray, in a **single process** (no per-window
 renderers). Built in **Rust + [Slint](https://slint.dev)**.
 
+> 🇩🇿 **Made in Algeria.** The UI is **Arabic-first**: with no saved preference it
+> starts in Arabic, and switches to **French** on a French-locale Windows. Any
+> language you pick in Settings → Language always wins.
+
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 &nbsp;![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D6)
 &nbsp;![Rust](https://img.shields.io/badge/Rust-stable-CE422B)

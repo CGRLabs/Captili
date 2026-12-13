@@ -11,6 +11,26 @@ use std::path::Path;
 pub use captili_settings::*;
 
 
+// ─────── UI language ───────
+
+/// The auto UI language for a first run with no saved preference: **Arabic**
+/// (Captili ships Arabic-first — it is an Algerian app), except on a
+/// French-locale Windows, where it is **French**. Decided from the primary
+/// language of the system UI LANGID, not the full locale, so fr-FR, fr-DZ and
+/// fr-CA all land on French.
+#[must_use]
+pub fn system_language() -> String {
+    use windows::Win32::Globalization::GetUserDefaultUILanguage;
+    // SAFETY: a plain locale query; no state, no lifetime concerns.
+    let primary = unsafe { GetUserDefaultUILanguage() } & 0x03FF;
+    if primary == 0x0C {
+        "fr".into()
+    } else {
+        "ar".into()
+    }
+}
+
+
 // ─────── update check + self-update ───────
 
 /// The release feed: a small JSON manifest published with each GitHub release.

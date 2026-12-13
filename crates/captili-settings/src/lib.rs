@@ -59,7 +59,8 @@ pub struct Settings {
     // maximized or windowed as they were last left. Default false = windowed.
     pub history_maximized: bool,
     pub editor_maximized: bool,
-    // UI language (ISO-639-1: en/pt/es/fr/de/it/ja/ko/zh/ru/hi/ar). "" → en.
+    // UI language (ISO-639-1: en/pt/es/fr/de/it/ja/ko/zh/ru/hi/ar). "" → the
+    // shell's auto default: Arabic, or French on a French-locale Windows.
     pub language: String,
     // Show the zoom loupe during region selection (opt-OUT: None = on).
     pub magnifier: Option<bool>,
@@ -202,6 +203,32 @@ pub fn tray_action_index(action: &str) -> i32 {
 pub const LANGS: [&str; 12] = [
     "en", "pt", "es", "fr", "de", "it", "ja", "ko", "zh", "ru", "hi", "ar",
 ];
+
+// ─────── UI language resolution ───────
+
+// The auto language for a run with no saved preference, injected by the shell
+// once at startup (Windows: Arabic, unless the OS UI language is French —
+// Captili ships Arabic-first). It lives here rather than in each shell so the
+// startup selection and the Settings dropdown can never disagree about what an
+// empty `language` field means.
+static AUTO_LANGUAGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Shell-provided default for an unset `language` field. Later calls keep the
+/// first value — the OS locale cannot be asked twice to change its mind.
+pub fn set_auto_language(code: &str) {
+    let _ = AUTO_LANGUAGE.set(code.to_owned());
+}
+
+/// The language the UI is actually in: the saved preference, or the shell's
+/// auto default when the user never chose one (`"en"` if no shell injected).
+#[must_use]
+pub fn resolved_language(s: &Settings) -> String {
+    if s.language.is_empty() {
+        AUTO_LANGUAGE.get().cloned().unwrap_or_else(|| "en".to_owned())
+    } else {
+        s.language.clone()
+    }
+}
 
 
 /// (major, minor, patch) from a semver-ish string, ignoring pre-release/build.
