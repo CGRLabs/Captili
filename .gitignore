@@ -9,3 +9,6 @@
 
 # Output of dev.bat.
 /dev.log
+
+# Local assistant notes — machine/session-specific, never part of the repo.
+/.workbuddy-ai/memory/
