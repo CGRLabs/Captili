@@ -7,6 +7,7 @@ struct HistoryItem {
     path: string,
     kind: int, // 0 image · 1 video (mp4) · 2 gif
     uploaded: bool, // already on the cloud → upload button offers "copy link"
+    favorited: bool, // starred → always-visible badge, and the Favorites filter
 }
 
 // A date bucket (Today / Yesterday / month name) with its captures. Filtering
@@ -51,6 +52,7 @@ export component HistoryWindow inherits Window {
     callback export-video(string);
     callback upload-capture(string);
     callback copy-link-capture(string);
+    callback toggle-favorite-capture(string);
     in property <bool> gif-ready; // ffmpeg present → show GIF export on video cards
     in property <bool> upload-configured; // cloud upload set up → show it on image cards
     in property <int> upload-status;      // status code (see UploadStatus); 0 = hidden
@@ -107,7 +109,7 @@ export component HistoryWindow inherits Window {
                 VerticalLayout {
                     alignment: center;
                     Segmented {
-                        options: [@tr("All"), @tr("Photos"), @tr("Videos")];
+                        options: [@tr("All"), @tr("Photos"), @tr("Videos"), @tr("Starred")];
                         selected <=> root.kind-filter;
                         changed => { root.filter-changed(); }
                     }
@@ -194,6 +196,7 @@ export component HistoryWindow inherits Window {
                                 gif-ready: root.gif-ready;
                                 upload-configured: root.upload-configured;
                                 uploaded: item.uploaded;
+                                favorited: item.favorited;
                                 up-phase: item.path == root.busy-path ? 1 : (item.path == root.done-path ? 2 : 0);
                                 copied: item.path == root.copied-path;
                                 // Videos open in the system player; images and
@@ -211,6 +214,7 @@ export component HistoryWindow inherits Window {
                                 delete => { root.delete-capture(item.path); }
                                 export-gif => { root.export-gif(item.path); }
                                 export-video => { root.export-video(item.path); }
+                                toggle-favorite => { root.toggle-favorite-capture(item.path); }
                             }
                         }
                     }

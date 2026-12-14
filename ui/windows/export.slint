@@ -47,6 +47,9 @@ export component ExportWindow inherits Window {
     in-out property <int> scale-idx: 0; // original · 720 · 1080 · custom
     in-out property <int> format-idx: 0; // MP4 · GIF
     in-out property <int> gif-fps-idx: 1; // 10 · 15 · 20
+    // Last applied preset (0 = Custom). Choosing one fills the three controls
+    // below; touching any of them afterwards drops the label back to Custom.
+    in-out property <int> preset-idx: 0;
 
     forward-focus: fs;
     fs := FocusScope {
@@ -77,6 +80,23 @@ export component ExportWindow inherits Window {
             Text { text: root.source-name; color: Theme.fg; font-size: Theme.text-body; overflow: elide; }
             Text { text: root.source-info; color: Theme.fg-subtle; font-size: Theme.text-small; }
 
+            // ── Preset ──
+            HorizontalLayout {
+                spacing: 10px;
+                VerticalLayout { alignment: center; Text { text: @tr("Preset"); color: Theme.fg-subtle; font-size: Theme.text-small; } }
+                Dropdown {
+                    options: [@tr("Custom"), @tr("MP4 · 720p"), @tr("MP4 · 1080p"), @tr("GIF · 720p"), @tr("GIF · 1080p")];
+                    current <=> root.preset-idx;
+                    changed(i) => {
+                        if (i == 1) { root.format-idx = 0; root.scale-idx = 1; }
+                        if (i == 2) { root.format-idx = 0; root.scale-idx = 2; }
+                        if (i == 3) { root.format-idx = 1; root.scale-idx = 1; root.gif-fps-idx = 1; }
+                        if (i == 4) { root.format-idx = 1; root.scale-idx = 2; root.gif-fps-idx = 2; }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+
             // ── Trim ──
             Text { text: @tr("Trim (seconds)"); color: Theme.fg; font-size: Theme.text-small; font-weight: 600; }
             HorizontalLayout {
@@ -102,15 +122,15 @@ export component ExportWindow inherits Window {
                 spacing: 10px;
                 VerticalLayout {
                     Text { text: @tr("Scale"); color: Theme.fg-subtle; font-size: Theme.text-small; }
-                    Dropdown { options: [@tr("Original"), "720p", "1080p"]; current <=> root.scale-idx; }
+                    Dropdown { options: [@tr("Original"), "720p", "1080p"]; current <=> root.scale-idx; changed(_i) => { root.preset-idx = 0; } }
                 }
                 VerticalLayout {
                     Text { text: @tr("Format"); color: Theme.fg-subtle; font-size: Theme.text-small; }
-                    Dropdown { options: ["MP4", "GIF"]; current <=> root.format-idx; }
+                    Dropdown { options: ["MP4", "GIF"]; current <=> root.format-idx; changed(_i) => { root.preset-idx = 0; } }
                 }
                 VerticalLayout {
                     Text { text: @tr("GIF fps"); color: Theme.fg-subtle; font-size: Theme.text-small; }
-                    Dropdown { options: ["10", "15", "20"]; current <=> root.gif-fps-idx; }
+                    Dropdown { options: ["10", "15", "20"]; current <=> root.gif-fps-idx; changed(_i) => { root.preset-idx = 0; } }
                 }
             }
 

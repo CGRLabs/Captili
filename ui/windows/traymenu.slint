@@ -94,6 +94,7 @@ export component TrayMenuWindow inherits Window {
                 TrayItem { icon: Icons.app-window; label: @tr("Capture window"); shortcut: root.sc-window; clicked => { root.pick("window"); } }
                 TrayItem { icon: Icons.timer; label: @tr("Capture with timer"); clicked => { root.pick("timer"); } }
                 TrayItem { icon: Icons.scan-text; label: @tr("Extract text (OCR)"); shortcut: root.sc-ocr; clicked => { root.pick("ocr"); } }
+                TrayItem { icon: Icons.photo; label: @tr("Edit image from clipboard"); clicked => { root.pick("paste-image"); } }
                 Sep { }
                 TrayItem { icon: Icons.video; label: @tr("Record fullscreen"); shortcut: root.sc-record; clicked => { root.pick("record"); } }
                 TrayItem { icon: Icons.crop; label: @tr("Record region…"); clicked => { root.pick("record-region"); } }

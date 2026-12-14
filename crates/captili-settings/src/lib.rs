@@ -68,6 +68,9 @@ pub struct Settings {
     pub index_ocr: Option<bool>,
     // Rename new captures from OCR text (opt-IN: default off).
     pub smart_filenames: bool,
+    // Delete captures older than this many days (0 = keep forever). See
+    // RETENTION_DAYS: the Settings dropdown and the startup cleanup share it.
+    pub history_keep_days: i32,
     // Recording options. `capture_audio` is opt-OUT (None = on).
     pub capture_audio: Option<bool>,
     pub capture_mic: bool,
@@ -172,6 +175,34 @@ pub fn upload_location(s: &Settings) -> (String, String) {
             "auto".to_string(),
         )
     }
+}
+
+/// History retention choices in days, in the order the Settings dropdown lists
+/// them. 0 = keep forever (the default: deleting captures is never a surprise).
+/// One table read from both ends by [`retention_days`] and
+/// [`retention_index`], so the label the user picks and the cleanup that runs
+/// at startup cannot disagree.
+pub const RETENTION_DAYS: [i32; 5] = [0, 30, 90, 180, 365];
+
+/// The retention window for a dropdown index. Out of range → keep forever.
+#[must_use]
+pub fn retention_days(index: i32) -> i32 {
+    usize::try_from(index)
+        .ok()
+        .and_then(|i| RETENTION_DAYS.get(i))
+        .copied()
+        .unwrap_or(0)
+}
+
+/// The dropdown index for a stored retention window. Anything not exactly one
+/// of the choices (an old hand-edited settings.json, say) → keep forever.
+#[must_use]
+pub fn retention_index(days: i32) -> i32 {
+    RETENTION_DAYS
+        .iter()
+        .position(|&d| d == days)
+        .and_then(|i| i32::try_from(i).ok())
+        .unwrap_or(0)
 }
 
 /// Tray left-click actions, in the order the Settings dropdown lists them.
@@ -491,6 +522,17 @@ mod tests {
         assert_eq!(LANGS[0], "en", "the first entry is the fallback");
         let unique: std::collections::HashSet<_> = LANGS.iter().collect();
         assert_eq!(unique.len(), LANGS.len(), "a duplicate would shift the dropdown");
+    }
+
+    #[test]
+    fn retention_round_trips_and_unknown_values_keep_everything() {
+        for (i, &days) in RETENTION_DAYS.iter().enumerate() {
+            let idx = i32::try_from(i).unwrap();
+            assert_eq!(retention_days(idx), days);
+            assert_eq!(retention_index(days), idx);
+        }
+        assert_eq!(retention_days(99), 0, "out of range keeps everything");
+        assert_eq!(retention_index(7), 0, "a value that is not a choice keeps everything");
     }
 
     #[test]

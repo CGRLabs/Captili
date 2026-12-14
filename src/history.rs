@@ -10,6 +10,35 @@ pub fn list_captures() -> Vec<PathBuf> {
     files
 }
 
+/// Delete captures older than Settings → Storage → Keep history, with their
+/// sidecar thumbnails. 0 (the default) keeps everything. Returns how many
+/// files were deleted.
+///
+/// Runs at startup, before the history is loaded, so a pruned file is never
+/// listed; the search index is pruned afterwards by `search::prune_missing`.
+pub fn prune_old_captures() -> usize {
+    let days = crate::settings::load_settings().history_keep_days;
+    if days <= 0 {
+        return 0;
+    }
+    let max_age = std::time::Duration::from_secs(u64::from(days.unsigned_abs()) * 86_400);
+    let now = std::time::SystemTime::now();
+    let mut removed = 0;
+    for p in list_captures() {
+        let too_old = p
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| now.duration_since(t).ok())
+            .is_some_and(|age| age > max_age);
+        if too_old && std::fs::remove_file(&p).is_ok() {
+            let _ = std::fs::remove_file(thumb_path(&p));
+            removed += 1;
+        }
+    }
+    removed
+}
+
 /// A loaded history entry. Thumbnails are decoded once (UI thread) and reused
 /// across filter changes — re-filtering only clones the ref-counted Image.
 pub struct HistoryEntry {
@@ -17,6 +46,7 @@ pub struct HistoryEntry {
     thumb: slint::Image,
     modified_ms: i64,
     kind: u8, // 0 = image · 1 = video
+    fav: bool,
 }
 
 thread_local! {
@@ -24,9 +54,62 @@ thread_local! {
     static HISTORY_ENTRIES: RefCell<Vec<HistoryEntry>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Drop a deleted capture from the in-memory thumbnail cache.
+/// Drop a deleted capture from the in-memory thumbnail cache and from the
+/// starred list.
 pub fn forget_capture(p: &std::path::Path) {
     HISTORY_ENTRIES.with(|s| s.borrow_mut().retain(|e| e.path != p));
+    let key = p.to_string_lossy();
+    let mut favs = load_favorites();
+    if favs.remove(key.as_ref()) {
+        save_favorites(&favs);
+    }
+}
+
+// ─────── favourites ───────
+
+/// Starred captures, persisted beside settings (`favorites.json`) as full
+/// paths. Keyed by name: a rename or move drops the star rather than silently
+/// following the file, which is the honest behaviour for a path list.
+fn favorites_file() -> PathBuf {
+    crate::settings::settings_path().with_file_name("favorites.json")
+}
+
+fn load_favorites() -> std::collections::HashSet<String> {
+    std::fs::read_to_string(favorites_file())
+        .ok()
+        .and_then(|b| serde_json::from_str(&b).ok())
+        .unwrap_or_default()
+}
+
+fn save_favorites(favs: &std::collections::HashSet<String>) {
+    let mut sorted: Vec<&String> = favs.iter().collect();
+    sorted.sort();
+    if let Ok(json) = serde_json::to_string_pretty(&sorted) {
+        if let Err(e) = std::fs::write(favorites_file(), json) {
+            tracing::warn!(error = %e, "write favorites");
+        }
+    }
+}
+
+/// Flip the star on `p` (persisted file + the in-memory card cache) and return
+/// the new state.
+pub fn toggle_favorite(p: &std::path::Path) -> bool {
+    let key = p.to_string_lossy().into_owned();
+    let mut favs = load_favorites();
+    let on = if favs.contains(&key) {
+        favs.remove(&key);
+        false
+    } else {
+        favs.insert(key);
+        true
+    };
+    save_favorites(&favs);
+    HISTORY_ENTRIES.with(|s| {
+        if let Some(e) = s.borrow_mut().iter_mut().find(|e| e.path == p) {
+            e.fav = on;
+        }
+    });
+    on
 }
 
 /// Google-Photos-style bucket for a timestamp: (sort order, label). Lower order
@@ -91,7 +174,10 @@ pub fn rebuild_history(h: &HistoryWindow) {
         let mut sel: Vec<&HistoryEntry> = entries
             .iter()
             .filter(|e| {
-                let kind_ok = kind_f == 0 || (kind_f == 1 && e.kind == 0) || (kind_f == 2 && e.kind == 1);
+                let kind_ok = kind_f == 0
+                    || (kind_f == 1 && e.kind == 0)
+                    || (kind_f == 2 && e.kind == 1)
+                    || (kind_f == 3 && e.fav);
                 let text_ok = matches.as_ref().is_none_or(|set| {
                     e.path.file_name().is_some_and(|n| set.contains(&n.to_string_lossy().into_owned()))
                 });
@@ -114,6 +200,7 @@ pub fn rebuild_history(h: &HistoryWindow) {
                 path: e.path.to_string_lossy().as_ref().into(),
                 kind,
                 uploaded: is_uploaded(&e.path),
+                favorited: e.fav,
             });
         }
         let model: Vec<HistoryGroup> = groups
@@ -174,6 +261,7 @@ pub fn populate_history(history: &slint::Weak<HistoryWindow>) {
     // hold an Image for (first open: all; reopen: just new/changed ones).
     let cached: std::collections::HashSet<(PathBuf, i64)> =
         HISTORY_ENTRIES.with(|s| s.borrow().iter().map(|e| (e.path.clone(), e.modified_ms)).collect());
+    let favorites = load_favorites();
     let history = history.clone();
     std::thread::spawn(move || {
         // Worker: ensure thumbnails exist AND decode them to RGBA bytes here,
@@ -214,14 +302,18 @@ pub fn populate_history(history: &slint::Weak<HistoryWindow>) {
                     s.borrow_mut().drain(..).map(|e| ((e.path, e.modified_ms), e.thumb)).collect();
                 let entries: Vec<HistoryEntry> = raw
                     .into_iter()
-                    .map(|(path, modified_ms, kind, decoded)| HistoryEntry {
-                        thumb: old
-                            .remove(&(path.clone(), modified_ms))
-                            .or_else(|| decoded.map(thumb_from_rgba))
-                            .unwrap_or_default(),
-                        path,
-                        modified_ms,
-                        kind,
+                    .map(|(path, modified_ms, kind, decoded)| {
+                        let fav = favorites.contains(&path.to_string_lossy().into_owned());
+                        HistoryEntry {
+                            thumb: old
+                                .remove(&(path.clone(), modified_ms))
+                                .or_else(|| decoded.map(thumb_from_rgba))
+                                .unwrap_or_default(),
+                            path,
+                            modified_ms,
+                            kind,
+                            fav,
+                        }
                     })
                     .collect();
                 *s.borrow_mut() = entries;

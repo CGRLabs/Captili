@@ -12,7 +12,35 @@
 //! directory. Settings belong in `~/.config`. Getting this wrong does not fail
 //! — it just quietly scatters files where nobody looks for them.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+/// Marker file next to the executable that turns on portable mode. The
+/// portable zip ships it; a normal install never has one, so nothing changes
+/// for installed users.
+const PORTABLE_MARKER: &str = "captili.portable";
+
+/// The data folder for a portable copy: `CaptiliData` beside the executable,
+/// used only when the marker file is there (and the folder is writable).
+///
+/// This is what makes the portable zip honest: settings, thumbnails, the
+/// search index and captures all stay on the stick instead of leaking into
+/// `%APPDATA%` on whichever machine it runs on.
+fn portable_root(exe_dir: &Path) -> Option<PathBuf> {
+    if !exe_dir.join(PORTABLE_MARKER).is_file() {
+        return None;
+    }
+    let data = exe_dir.join("CaptiliData");
+    // Probe by creating it: a zip extracted somewhere read-only must fall
+    // back to the normal per-user folders, not lose settings on save.
+    std::fs::create_dir_all(&data).ok()?;
+    Some(data)
+}
+
+/// `portable_root` for this executable.
+fn portable_data() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    portable_root(exe.parent()?)
+}
 
 /// Folder captures are saved to by default.
 ///
@@ -20,6 +48,9 @@ use std::path::PathBuf;
 /// is what almost everyone gets.
 #[must_use]
 pub fn captures() -> PathBuf {
+    if let Some(root) = portable_data() {
+        return root.join("Captures");
+    }
     dirs::picture_dir()
         .unwrap_or_else(std::env::temp_dir)
         .join("Captili")
@@ -31,6 +62,9 @@ pub fn captures() -> PathBuf {
 /// loses the user's preferences, so it is never the cache directory.
 #[must_use]
 pub fn config() -> PathBuf {
+    if let Some(root) = portable_data() {
+        return root;
+    }
     #[cfg(windows)]
     let base = dirs::data_local_dir();
     #[cfg(not(windows))]
@@ -45,6 +79,9 @@ pub fn config() -> PathBuf {
 /// folder, matching where the app already puts its thumbs.
 #[must_use]
 pub fn cache() -> PathBuf {
+    if let Some(root) = portable_data() {
+        return root;
+    }
     #[cfg(windows)]
     let base = dirs::data_local_dir();
     #[cfg(not(windows))]
@@ -110,6 +147,18 @@ mod tests {
                 path.display()
             );
         }
+    }
+
+    #[test]
+    fn the_portable_marker_moves_everything_next_to_the_exe() {
+        let dir = std::env::temp_dir().join(format!("captili-portable-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(portable_root(&dir), None, "no marker, no portable mode");
+        std::fs::write(dir.join(PORTABLE_MARKER), b"").unwrap();
+        let root = portable_root(&dir).expect("marker turns portable mode on");
+        assert_eq!(root, dir.join("CaptiliData"));
+        assert!(root.is_dir(), "the data folder is created");
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

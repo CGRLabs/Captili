@@ -42,6 +42,51 @@ pub fn gif_available() -> bool {
 pub use captili_core::recording_bitrate;
 
 
+/// Recover recordings a crash left behind.
+///
+/// The recorder writes `<name>.tmp.mp4` and only publishes `<name>.mp4` once
+/// the MP4 is finalized, so a leftover temp file is exactly "a recording that
+/// never finished". If the writer had finalized (a crash during the audio mux),
+/// an ffmpeg remux recovers it losslessly; if the moov atom was never written,
+/// ffmpeg fails and the file is left in place rather than silently deleted.
+/// Runs off the UI thread at startup. Returns how many were recovered.
+pub fn recover_orphaned_recordings() -> usize {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000; // no console flash
+    let dir = crate::capture_dir();
+    let Ok(entries) = std::fs::read_dir(&dir) else { return 0 };
+    let Some(ffmpeg) = captili_capture::locate_ffmpeg() else { return 0 };
+    let mut recovered = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(stem) = name.strip_suffix(".tmp.mp4") else { continue };
+        let final_path = dir.join(format!("{stem}.mp4"));
+        if final_path.exists() {
+            continue; // a finished recording already owns the name
+        }
+        let ok = std::process::Command::new(&ffmpeg)
+            .args(["-y", "-err_detect", "ignore_err", "-i"])
+            .arg(&path)
+            .args(["-c", "copy", "-movflags", "+faststart"])
+            .arg(&final_path)
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .is_ok_and(|s| s.success());
+        if ok && final_path.metadata().is_ok_and(|m| m.len() > 0) {
+            let _ = std::fs::remove_file(&path);
+            // The PCM sidecars are left alone on purpose: they are the only
+            // copy of the audio, and deleting them is not a recovery's call.
+            recovered += 1;
+        } else {
+            let _ = std::fs::remove_file(&final_path);
+            tracing::warn!(file = %path.display(), "recording recovery failed; temp file kept");
+        }
+    }
+    recovered
+}
+
+
 /// Start recording `rect` (system audio on, mic off) → (recorder, path, rect).
 /// Shared by the record trigger and Restart.
 pub fn begin_recording(rect: Rect) -> Option<(VideoRecorder, PathBuf, Rect)> {

@@ -68,6 +68,8 @@ export component ViewerWindow inherits Window {
     callback reveal();
     callback open-external();
     callback delete();
+    callback pin();
+    in property <bool> pinned; // always-on-top: keep the capture over other windows
     in property <bool> upload-configured; // show the upload button only when set up
     in property <bool> uploaded;          // already uploaded → button copies the link
     in property <int> upload-status;      // status code (see UploadStatus); 0 = hidden
@@ -124,6 +126,12 @@ export component ViewerWindow inherits Window {
                 if !root.is-gif: VerticalLayout { alignment: center; BarBtn { icon: Icons.scan-text; a11y-label: @tr("Extract text"); clicked => { root.ocr(); } } }
                 VerticalLayout { alignment: center; BarBtn { icon: Icons.folder-open; a11y-label: @tr("Reveal in folder"); clicked => { root.reveal(); } } }
                 VerticalLayout { alignment: center; BarBtn { icon: Icons.discard; danger: true; a11y-label: @tr("Delete"); clicked => { root.delete(); } } }
+                VerticalLayout { alignment: center; BarBtn {
+                    icon: Icons.pin;
+                    active: root.pinned;
+                    a11y-label: root.pinned ? @tr("Unpin") : @tr("Pin on top");
+                    clicked => { root.pin(); }
+                } }
                 VerticalLayout { alignment: center; Rectangle { width: 1px; height: 18px; background: #ffffff26; } }
                 VerticalLayout { alignment: center; BarBtn { icon: Icons.minimize; a11y-label: @tr("Minimize"); clicked => { root.minimize(); } } }
                 VerticalLayout { alignment: center; BarBtn { icon: root.is-maximized ? Icons.restore : Icons.maximize; a11y-label: root.is-maximized ? @tr("Restore") : @tr("Maximize"); clicked => { root.maximize(); } } }

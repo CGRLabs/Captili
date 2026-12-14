@@ -18,7 +18,7 @@ ManifestDPIAware true
 
 !define APP_NAME    "Captili"
 !define APP_EXE     "captili.exe"
-!define APP_VERSION "0.1.3"
+!define APP_VERSION "0.1.4"
 !define PUBLISHER   "Ohgawa"
 !define APP_ID      "Captili"
 !define UNINST_KEY  "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_ID}"
@@ -83,7 +83,7 @@ BrandingText "Copyright (c) 2026 ${PUBLISHER}"
 
 !insertmacro MUI_LANGUAGE "English"
 
-VIProductVersion "0.1.3.0"
+VIProductVersion "0.1.4.0"
 VIAddVersionKey "ProductName"     "${APP_NAME}"
 VIAddVersionKey "FileVersion"     "${APP_VERSION}"
 VIAddVersionKey "ProductVersion"  "${APP_VERSION}"

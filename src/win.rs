@@ -306,6 +306,17 @@ pub fn raise_to_front(win: &slint::Window) {
     }
 }
 
+/// Pin or unpin `win` above all other windows (the viewer's Pin button).
+/// Unlike `raise_to_front`'s brief flip this one stays until toggled off.
+pub fn set_always_on_top(win: &slint::Window, on: bool) {
+    let Some(hwnd) = hwnd_of(win) else { return };
+    // SAFETY: `hwnd` is valid; SWP only reorders the window (no move/resize).
+    unsafe {
+        let insert = if on { HWND_TOPMOST } else { HWND_NOTOPMOST };
+        let _ = SetWindowPos(hwnd, Some(insert), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+    }
+}
+
 /// Restore a maximized window to a centered logical size (the inverse of
 /// maximize_work_area). Sized in physical pixels at the window's live DPI, so
 /// the box it is centred in is the box it ends up as.

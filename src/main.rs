@@ -27,7 +27,8 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetSystemMetrics, IsWindowVisible, SM_CXSCREEN, SM_CYSCREEN, SW_SHOWNORMAL,
+    GetForegroundWindow, GetSystemMetrics, IsWindowVisible, MessageBoxW, MB_ICONINFORMATION,
+    MB_OK, SM_CXSCREEN, SM_CYSCREEN, SW_SHOWNORMAL,
 };
 
 // Every window comes from captili-ui, which compiles ui/*.slint once for both
@@ -49,11 +50,11 @@ mod win;
 use ocr::run_ocr_for;
 use recording::{begin_recording, export_gif, gif_available};
 use editor::{EditorState, make_checker, open_editor, wire_editor};
-use history::{rebuild_history, forget_capture, populate_history};
+use history::{rebuild_history, forget_capture, populate_history, toggle_favorite};
 use hotkeys::{HkState, HK_IDS, HK_DEFAULTS, hk_default, shortcut_status, combo_display};
 use settings::{load_settings, default_settings, upload_capture_blocking, save_settings, release_print_screen, set_autostart, set_image_association, test_upload_blocking, check_update_blocking, download_and_apply_update, UpdateInfo};
 use win::{
-    prepare_window, hwnd_of, maximize_work_area, raise_to_front,
+    prepare_window, hwnd_of, maximize_work_area, raise_to_front, set_always_on_top,
     place_at_cursor_topmost, place_bottom_center, restore_window, show_bottom_right, show_fitted,
     show_recentered,
 };
@@ -504,8 +505,9 @@ const SETTINGS_MAX_W: f32 = 900.0;
 const HISTORY_W: f32 = 1100.0;
 const HISTORY_H: f32 = 680.0;
 
-/// Handler for a second launch forwarded over the single-instance pipe.
-type ReopenFn = Box<dyn Fn(Option<PathBuf>)>;
+/// Handler for a second launch forwarded over the single-instance pipe: a
+/// media path to show, a `--verb` to dispatch, or nothing for the menu.
+type ReopenFn = Box<dyn Fn(Option<String>)>;
 /// Opens the classic window list from the overlay's Tab fallback.
 type WindowListOpener = Rc<dyn Fn()>;
 /// Finishes a stopped recording once its file is complete: poster frame, stash
@@ -520,8 +522,28 @@ thread_local! {
 thread_local! {
     // Set once the windows exist. A later launch, forwarded over the
     // single-instance pipe, calls this on the UI thread: Some(path) opens the
-    // viewer, None surfaces the all-in-one menu (CleanShot convention).
+    // viewer, Some("--verb") runs that action, None surfaces the all-in-one
+    // menu (CleanShot convention).
     static REOPEN: RefCell<Option<ReopenFn>> = const { RefCell::new(None) };
+}
+
+/// CLI verbs mapped to the tray card's action ids, so a flag and a menu item
+/// can never drift apart. Used both by the instance that starts here and by
+/// one that forwards the verb to an already-running Captili.
+fn cli_action(flag: &str) -> Option<&'static str> {
+    Some(match flag {
+        "--region" => "region",
+        "--fullscreen" => "fullscreen",
+        "--window" => "window",
+        "--record" => "record",
+        "--record-region" => "record-region",
+        "--timer" => "timer",
+        "--ocr" => "ocr",
+        "--menu" => "menu",
+        "--history" => "history",
+        "--settings" => "settings",
+        _ => return None,
+    })
 }
 
 thread_local! {
@@ -544,6 +566,33 @@ fn open_editor_lazy(state: &Rc<RefCell<EditorState>>, path: PathBuf) {
         e.set_is_maximized(maximized);
         show_remembered(e, 1000.0, 690.0, maximized);
     });
+}
+
+/// Open the clipboard's image in the editor as a fresh capture.
+///
+/// The image is written into the captures folder (not a temp file) so saving
+/// from the editor lands somewhere the user can find again, and so it shows up
+/// in History like any other capture. Returns false when the clipboard holds no
+/// image - the common case, and not an error.
+fn paste_image_into_editor(editor_state: &Rc<RefCell<EditorState>>) -> bool {
+    let Ok(mut clipboard) = arboard::Clipboard::new() else { return false };
+    let Ok(img) = clipboard.get_image() else { return false };
+    let mut bgra = img.bytes.into_owned();
+    for px in bgra.as_chunks_mut::<4>().0 {
+        px.swap(0, 2); // arboard hands out RGBA; the app's images are BGRA.
+    }
+    let captured = CapturedImage {
+        width: img.width as u32,
+        height: img.height as u32,
+        bgra,
+    };
+    let path = capture_path("png");
+    if let Err(e) = save_png(&captured, &path) {
+        tracing::warn!(error = %e, "save pasted image");
+        return false;
+    }
+    open_editor_lazy(editor_state, path);
+    true
 }
 
 /// Open the history window, restoring its remembered window/maximized state.
@@ -637,13 +686,35 @@ fn install_editor_fonts() {
 fn main() -> Result<(), slint::PlatformError> {
     install_tracing();
     install_editor_fonts();
+    // GUI subsystem: there is no console to print usage to, so --help is a
+    // message box. Checked before the single-instance guard: asking for help
+    // should answer even while Captili is running.
+    if std::env::args().any(|a| a == "--help" || a == "-h") {
+        // SAFETY: a modal message box over static strings; nothing outlives it.
+        unsafe {
+            MessageBoxW(
+                None,
+                windows::core::w!("Captili - screenshot + screen recording\n\n\
+Usage: captili [--region | --fullscreen | --window | --record | --record-region |\n\
+                 --timer | --ocr | --menu | --history | --settings]\n\n\
+Passing a media file path opens it in the viewer. If Captili is already\n\
+running, the verb is forwarded to it instead of starting a second copy."),
+                windows::core::w!("Captili"),
+                MB_OK | MB_ICONINFORMATION,
+            );
+        }
+        return Ok(());
+    }
     // Single instance: if another Captili already owns the pipe, forward our
-    // argument (image path, or empty) to it and exit — no stacked tray copies.
+    // request (media path or CLI verb, or empty) to it and exit - no stacked
+    // tray copies.
+    let cli = std::env::args().skip(1).find_map(|a| cli_action(&a).map(str::to_owned));
     let forward = std::env::args()
         .skip(1)
         .map(PathBuf::from)
         .find(|p| is_media(p) && p.is_file())
         .map(|p| p.to_string_lossy().into_owned())
+        .or_else(|| cli.clone())
         .unwrap_or_default();
     // `--updated` marks the relaunch after a self-update: the prior instance is
     // exiting and about to release the single-instance pipe, so wait for it
@@ -674,6 +745,22 @@ fn main() -> Result<(), slint::PlatformError> {
             let _ = std::fs::remove_file(&sentinel);
         }
     }
+    // Settings → Storage → Keep history: drop old captures (and their
+    // thumbnails) before anything lists them. The search index is pruned
+    // further down by search::prune_missing.
+    let pruned = history::prune_old_captures();
+    if pruned > 0 {
+        tracing::info!(count = pruned, "pruned old captures");
+    }
+    // A crash mid-recording leaves `<name>.tmp.mp4` (the final name is only
+    // written once the MP4 is finalized). Recover them off the UI thread so a
+    // long clip doesn't delay startup.
+    std::thread::spawn(|| {
+        let recovered = recording::recover_orphaned_recordings();
+        if recovered > 0 {
+            tracing::info!(count = recovered, "recovered crashed recordings");
+        }
+    });
     let menu_w = MenuWindow::new()?;
     // Apply the UI language. Slint requires select_bundled_translation to
     // run *after* the first component exists (menu_w above); the @tr strings then
@@ -1473,6 +1560,7 @@ fn main() -> Result<(), slint::PlatformError> {
         let bw = rec_bar.as_weak();
         let hk = hk_state.clone();
         let ocr_region = start_ocr_region.clone();
+        let ed = editor_state.clone();
         move |id| {
             if let Some(t) = tw.upgrade() {
                 let _ = t.hide();
@@ -1514,6 +1602,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         show_recentered(&m, MENU_W, MENU_H);
                     }
                 }
+                "paste-image" => { paste_image_into_editor(&ed); }
                 "history" => {
                     if let Some(h) = hw.upgrade() {
                         open_history(&h);
@@ -1742,6 +1831,15 @@ fn main() -> Result<(), slint::PlatformError> {
         .find(|p| is_media(p) && p.is_file());
     if let Some(path) = arg_media {
         open_in_viewer(&viewer_w.as_weak(), &viewer_state, path);
+    } else if let Some(action) = cli.clone() {
+        // Same settle as the menu below: a window shown before winit resolves
+        // the monitor scale lands un-centred.
+        let t = tray_w.as_weak();
+        slint::Timer::single_shot(Duration::from_millis(150), move || {
+            if let Some(t) = t.upgrade() {
+                t.invoke_pick(action.into());
+            }
+        });
     } else if std::env::args().any(|a| a == "--startup") {
         // Launched by Windows at login (see set_autostart): stay resident in the
         // tray, don't pop the menu in the user's face.
@@ -1764,9 +1862,17 @@ fn main() -> Result<(), slint::PlatformError> {
         let vw = viewer_w.as_weak();
         let vs = viewer_state;
         let mw = menu_w.as_weak();
+        let tw = tray_w.as_weak();
         REOPEN.with(|r| {
-            *r.borrow_mut() = Some(Box::new(move |media: Option<PathBuf>| match media {
-                Some(p) => open_in_viewer(&vw, &vs, p),
+            *r.borrow_mut() = Some(Box::new(move |msg: Option<String>| match msg {
+                // A forwarded CLI verb: same dispatcher as the tray card, so
+                // `captili --region` behaves identically on a live instance.
+                Some(m) if m.starts_with("--") => {
+                    if let (Some(action), Some(t)) = (cli_action(&m), tw.upgrade()) {
+                        t.invoke_pick(action.into());
+                    }
+                }
+                Some(p) => open_in_viewer(&vw, &vs, PathBuf::from(p)),
                 None => {
                     if let Some(m) = mw.upgrade() {
                         show_recentered(&m, MENU_W, MENU_H);
@@ -1780,10 +1886,10 @@ fn main() -> Result<(), slint::PlatformError> {
     ipc_server.run(|msg| {
         let (done, ran) = std::sync::mpsc::sync_channel(1);
         if slint::invoke_from_event_loop(move || {
-            let media = (!msg.is_empty()).then(|| PathBuf::from(&msg));
+            let forwarded = (!msg.is_empty()).then(|| msg.clone());
             REOPEN.with(|r| {
                 if let Some(f) = r.borrow().as_ref() {
-                    f(media);
+                    f(forwarded);
                 }
             });
             let _ = done.send(());
@@ -1815,6 +1921,16 @@ fn wire_viewer(
             stop_gif_playback();
             if let Some(w) = w.upgrade() {
                 let _ = w.hide();
+            }
+        }
+    });
+    viewer_w.on_pin({
+        let w = viewer_w.as_weak();
+        move || {
+            if let Some(w) = w.upgrade() {
+                let pinned = !w.get_pinned();
+                w.set_pinned(pinned);
+                set_always_on_top(w.window(), pinned);
             }
         }
     });
@@ -2245,6 +2361,15 @@ fn wire_history(
             window.set_progress(0);
             window.set_status("".into());
             show_centered(&window, 560.0, 520.0);
+        }
+    });
+    history_w.on_toggle_favorite_capture({
+        let w = history_w.as_weak();
+        move |path| {
+            toggle_favorite(std::path::Path::new(path.as_str()));
+            if let Some(h) = w.upgrade() {
+                rebuild_history(&h);
+            }
         }
     });
     history_w.on_delete_capture({

@@ -15,6 +15,9 @@ export component IconButton inherits Rectangle {
     in property <bool> busy;
     in property <bool> danger;
     in property <bool> on-dark;
+    // Toggled-on look for mode buttons (pin on top, etc.): a persistent tint
+    // instead of the hover-only one.
+    in property <bool> active;
     in property <length> icon-size: 15px;
     callback clicked;
     width: 32px;
@@ -22,7 +25,7 @@ export component IconButton inherits Rectangle {
     border-radius: Theme.radius-sm;
     background: t.has-hover
         ? (root.danger ? Theme.danger : (root.on-dark ? #ffffff1a : Theme.surface-2))
-        : transparent;
+        : (root.active ? (root.on-dark ? #ffffff26 : Theme.surface-2) : transparent);
     accessible-role: button;
     accessible-label: root.a11y-label;
     accessible-action-default => { root.clicked(); }

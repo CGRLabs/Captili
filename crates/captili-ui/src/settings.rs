@@ -37,6 +37,7 @@ pub fn populate_settings(sw: &SettingsWindow, capture_dir: &Path) {
     sw.set_magnifier(s.magnifier_enabled());
     sw.set_index_ocr(s.index_ocr_enabled());
     sw.set_smart_filenames(s.smart_filenames);
+    sw.set_retention_idx(captili_settings::retention_index(s.history_keep_days));
     sw.set_open_with_images(s.open_with_images);
     sw.set_copy_clipboard(s.copy_enabled());
     sw.set_rec_audio(s.audio_enabled());
@@ -100,6 +101,7 @@ pub fn wire_persisted_settings(sw: &SettingsWindow) {
     sw.on_toggle_magnifier(|on| update(|s| s.magnifier = Some(on)));
     sw.on_toggle_index_ocr(|on| update(|s| s.index_ocr = Some(on)));
     sw.on_toggle_smart_filenames(|on| update(|s| s.smart_filenames = on));
+    sw.on_set_retention(|i| update(|s| s.history_keep_days = captili_settings::retention_days(i)));
     sw.on_toggle_rec_audio(|on| update(|s| s.capture_audio = Some(on)));
     sw.on_toggle_rec_mic(|on| update(|s| s.capture_mic = on));
     sw.on_toggle_rec_software(|on| update(|s| s.software_encoder = on));

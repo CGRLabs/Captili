@@ -327,15 +327,15 @@ fn run_pipeline(flags: &Flags, cfg: VideoConfig, crop_w: u32, crop_h: u32) -> Re
         tracing::warn!("recording: ffmpeg.exe not found; recording without audio");
     }
 
-    let (video_target, sys_pcm_path, mic_pcm_path) = if want_any_audio {
-        (
-            cfg.output.with_extension("tmp.mp4"),
-            cfg.capture_audio.then(|| cfg.output.with_extension("tmp.sys.pcm")),
-            cfg.capture_mic.then(|| cfg.output.with_extension("tmp.mic.pcm")),
-        )
-    } else {
-        (cfg.output.clone(), None, None)
-    };
+    // Always record into a temp name and only publish the final path once the
+    // writer finalized. A crash mid-recording then leaves a recognizable
+    // `<name>.tmp.mp4` for the next launch to recover, instead of a broken
+    // capture under a normal name that History lists as a playable video.
+    let (video_target, sys_pcm_path, mic_pcm_path) = (
+        cfg.output.with_extension("tmp.mp4"),
+        (want_any_audio && cfg.capture_audio).then(|| cfg.output.with_extension("tmp.sys.pcm")),
+        (want_any_audio && cfg.capture_mic).then(|| cfg.output.with_extension("tmp.mic.pcm")),
+    );
 
     let sys_audio = spawn_audio(
         AudioEndpoint::SystemLoopback,
@@ -437,7 +437,8 @@ fn finalize_or_rename(
             return;
         }
     }
-    if video_target != output
+    if finalize_ok
+        && video_target != output
         && let Err(e) = std::fs::rename(video_target, output)
     {
         tracing::error!(error = %e, "recording: rename video temp to final");

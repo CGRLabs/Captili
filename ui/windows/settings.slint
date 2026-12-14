@@ -293,6 +293,8 @@ export component SettingsWindow inherits Window {
     callback toggle-magnifier(bool);
     callback toggle-index-ocr(bool);
     callback toggle-smart-filenames(bool);
+    callback set-retention(int);           // index into RETENTION_DAYS
+    in-out property <int> retention-idx;   // 0 forever · 1 30d · 2 90d · 3 6mo · 4 1y
     in-out property <int> language-idx;
     in-out property <bool> autostart;
     in-out property <bool> highlight-cursor;
@@ -554,6 +556,16 @@ export component SettingsWindow inherits Window {
                         options: [@tr("PNG"), @tr("JPG")];
                         selected <=> root.image-format;
                         changed(i) => { root.image-format-changed(i); }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.divider; }
+                Row {
+                    title: @tr("Keep history");
+                    subtitle: @tr("Delete old captures automatically. Their thumbnails and search entries go with them.");
+                    Dropdown {
+                        options: [@tr("Forever"), @tr("30 days"), @tr("90 days"), @tr("6 months"), @tr("1 year")];
+                        current <=> root.retention-idx;
+                        changed(i) => { root.set-retention(i); }
                     }
                 }
                 }
