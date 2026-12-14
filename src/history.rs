@@ -75,6 +75,16 @@ pub fn history_passes_date(ms: i64, now: &chrono::DateTime<chrono::Local>, date_
 /// model. Reads the filter selection straight off the window properties.
 pub fn rebuild_history(h: &HistoryWindow) {
     let (date_f, kind_f) = (h.get_date_filter(), h.get_kind_filter());
+    let query = h.get_search_text();
+    // An empty query means "no text filter". A non-empty one resolves to the
+    // set of file names whose path/OCR/tags match every token.
+    let matches = if query.trim().is_empty() {
+        None
+    } else {
+        Some(std::collections::HashSet::<String>::from_iter(
+            crate::search::search(&query),
+        ))
+    };
     let now = chrono::Local::now();
     HISTORY_ENTRIES.with(|store| {
         let entries = store.borrow();
@@ -82,7 +92,10 @@ pub fn rebuild_history(h: &HistoryWindow) {
             .iter()
             .filter(|e| {
                 let kind_ok = kind_f == 0 || (kind_f == 1 && e.kind == 0) || (kind_f == 2 && e.kind == 1);
-                kind_ok && history_passes_date(e.modified_ms, &now, date_f)
+                let text_ok = matches.as_ref().is_none_or(|set| {
+                    e.path.file_name().is_some_and(|n| set.contains(&n.to_string_lossy().into_owned()))
+                });
+                kind_ok && text_ok && history_passes_date(e.modified_ms, &now, date_f)
             })
             .collect();
         sel.sort_by_key(|e| std::cmp::Reverse(e.modified_ms));

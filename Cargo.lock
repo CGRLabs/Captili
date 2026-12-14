@@ -866,13 +866,15 @@ dependencies = [
 
 [[package]]
 name = "captili"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "arboard",
  "base64",
  "captili-capture",
  "captili-core",
  "captili-editor",
+ "captili-export",
+ "captili-history",
  "captili-image",
  "captili-net",
  "captili-overlay",
@@ -933,6 +935,18 @@ dependencies = [
  "captili-ui",
  "slint",
  "tracing",
+]
+
+[[package]]
+name = "captili-export"
+version = "0.1.0"
+
+[[package]]
+name = "captili-history"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

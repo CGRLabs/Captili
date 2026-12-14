@@ -1,3 +1,4 @@
+import { LineEdit } from "std-widgets.slint";
 import { Theme, Icons } from "../theme.slint";
 import { Icon, WindowControls, HistoryThumb, Segmented, WindowShell, DragArea, UploadStatus } from "../components.slint";
 
@@ -27,6 +28,7 @@ export component HistoryWindow inherits Window {
     min-width: 560px;
     min-height: 360px;
     in property <[HistoryGroup]> groups;
+    in-out property <string> search-text: "";
     in property <int> total;
     in property <int> shown;
     in property <bool> is-maximized;
@@ -37,6 +39,7 @@ export component HistoryWindow inherits Window {
     callback maximize();
     callback drag-move(length, length);
     callback filter-changed();
+    callback search-changed(string);
     callback open(string);
     callback edit-capture(string);
     callback ocr-capture(string);
@@ -45,6 +48,7 @@ export component HistoryWindow inherits Window {
     callback open-external-capture(string);
     callback delete-capture(string);
     callback export-gif(string);
+    callback export-video(string);
     callback upload-capture(string);
     callback copy-link-capture(string);
     in property <bool> gif-ready; // ffmpeg present → show GIF export on video cards
@@ -115,6 +119,14 @@ export component HistoryWindow inherits Window {
                         selected <=> root.date-filter;
                         changed => { root.filter-changed(); }
                     }
+                }
+                Rectangle { }
+                LineEdit {
+                    text <=> root.search-text;
+                    placeholder-text: @tr("Search captures and text…");
+                    width: 220px;
+                    height: 28px;
+                    edited => { root.search-changed(root.search-text); }
                 }
                 Rectangle { }
             }
@@ -198,6 +210,7 @@ export component HistoryWindow inherits Window {
                                 reveal => { root.reveal-capture(item.path); }
                                 delete => { root.delete-capture(item.path); }
                                 export-gif => { root.export-gif(item.path); }
+                                export-video => { root.export-video(item.path); }
                             }
                         }
                     }

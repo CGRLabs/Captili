@@ -18,7 +18,7 @@ ManifestDPIAware true
 
 !define APP_NAME    "Captili"
 !define APP_EXE     "captili.exe"
-!define APP_VERSION "0.1.2"
+!define APP_VERSION "0.1.3"
 !define PUBLISHER   "Ohgawa"
 !define APP_ID      "Captili"
 !define UNINST_KEY  "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_ID}"
@@ -37,6 +37,13 @@ ManifestDPIAware true
 ; The installer's own art + the build output live in this folder (installer/).
 !ifndef HERE
   !define HERE   "."
+!endif
+; Optional native ARM64 payload: pass -DSRC_ARM64=<folder with captili.exe
+; built for aarch64-pc-windows-msvc>. When given, the setup installs that
+; binary on ARM64 Windows and the x64 one everywhere else. Without it the
+; installer stays exactly as before (x64 payload only).
+!ifdef SRC_ARM64
+  !include "x64.nsh"
 !endif
 
 Name "${APP_NAME}"
@@ -76,7 +83,7 @@ BrandingText "Copyright (c) 2026 ${PUBLISHER}"
 
 !insertmacro MUI_LANGUAGE "English"
 
-VIProductVersion "0.1.2.0"
+VIProductVersion "0.1.3.0"
 VIAddVersionKey "ProductName"     "${APP_NAME}"
 VIAddVersionKey "FileVersion"     "${APP_VERSION}"
 VIAddVersionKey "ProductVersion"  "${APP_VERSION}"
@@ -99,7 +106,18 @@ FunctionEnd
 
 Section "Install"
   SetOutPath "$INSTDIR"
-  File "${SRC}\${APP_EXE}"
+  !ifdef SRC_ARM64
+    ; One setup for both architectures: the native binary when the OS is
+    ; ARM64, the x64 one otherwise (ARM64 Windows also runs the x64 build,
+    ; so this is a nicety, never a requirement).
+    ${If} ${IsNativeARM64}
+      File /oname=${APP_EXE} "${SRC_ARM64}\${APP_EXE}"
+    ${Else}
+      File "${SRC}\${APP_EXE}"
+    ${EndIf}
+  !else
+    File "${SRC}\${APP_EXE}"
+  !endif
   File "${SRC}\ffmpeg.exe"
 
   CreateShortcut "$SMPROGRAMS\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}"

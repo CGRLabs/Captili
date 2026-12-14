@@ -36,6 +36,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 pub use captili_ui::*;
 
 mod ocr;
+mod export;
+mod search;
 mod recording;
 mod editor;
 mod history;
@@ -99,7 +101,8 @@ fn present_capture(
 ) {
     let s = load_settings();
     let jpg = s.image_format == 1;
-    let path = capture_path(if jpg { "jpg" } else { "png" });
+    let ext = if jpg { "jpg" } else { "png" };
+    let mut path = capture_path(ext);
     let saved = if jpg {
         save_jpeg(img, &path, CAPTURE_JPEG_QUALITY)
     } else {
@@ -108,7 +111,19 @@ fn present_capture(
     if let Err(e) = saved {
         tracing::error!(path = %path.display(), error = %e, "save capture");
     }
+    // Opt-in smart names run before the thumbnail is written so the sidecar
+    // follows the file; the default timestamp name stays untouched.
+    path = search::maybe_smart_rename(path, ext);
     let _ = captili_capture::save_thumbnail_jpeg(img, &thumb_path(&path)); // regenerated on demand
+    // OCR + index off the UI thread (WinRT async would deadlock it). Smart
+    // filenames already ran OCR synchronously on the opt-in path above.
+    if load_settings().index_ocr_enabled() {
+        if let Some(index_path) = path.to_str().map(str::to_owned) {
+            std::thread::spawn(move || {
+                search::index_capture(&PathBuf::from(index_path), 0);
+            });
+        }
+    }
     if s.copy_enabled() {
         if let Err(e) = copy_image_to_clipboard(img) {
             tracing::warn!(error = %e, "copy capture to clipboard");
@@ -682,6 +697,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let history_w = HistoryWindow::new()?;
     // ocr_w is built lazily on first OCR (see open_ocr_lazy / OCR).
     let viewer_w = ViewerWindow::new()?;
+    let export_w = ExportWindow::new()?;
     let rec_bar = RecordingBarWindow::new()?;
     // editor_w is built eagerly just below (after editor_state) — see EDITOR.
     let tray_w = TrayMenuWindow::new()?;
@@ -704,6 +720,43 @@ fn main() -> Result<(), slint::PlatformError> {
         });
         EDITOR.with(|cell| *cell.borrow_mut() = Some(editor_w));
     }
+
+    // Export window: standard chrome, plus cancel-on-close while ffmpeg runs.
+    export_w.on_dismiss({
+        let w = export_w.as_weak();
+        move || {
+            if export::is_running() { export::cancel(); }
+            if let Some(w) = w.upgrade() {
+                w.set_busy(false);
+                let _ = w.hide();
+            }
+        }
+    });
+    export_w.on_minimize({
+        let w = export_w.as_weak();
+        move || { if let Some(e) = w.upgrade() { e.window().set_minimized(true); } }
+    });
+    export_w.on_maximize({
+        let w = export_w.as_weak();
+        move || {
+            if let Some(e) = w.upgrade() {
+                if e.window().is_minimized() { restore_window(e.window(), 560.0, 520.0); }
+                else { maximize_work_area(e.window()); }
+            }
+        }
+    });
+    wire_drag!(export_w);
+    export_w.on_start_export({
+        let w = export_w.as_weak();
+        move |job| {
+            let Some(window) = w.upgrade() else { return };
+            let source = PathBuf::from(window.get_source_path().as_str());
+            window.set_busy(true);
+            window.set_progress(0);
+            window.set_status("Exporting…".into());
+            export::run(w.clone(), job, source);
+        }
+    });
 
     // Dismiss (Esc / close button) hides the window so the tray can reopen it.
     menu_w.on_dismiss({
@@ -733,7 +786,9 @@ fn main() -> Result<(), slint::PlatformError> {
         move || { if let Some(e) = h.upgrade() { e.window().set_minimized(true); } }
     });
     // History grid actions (filter/delete/gif/edit/ocr/copy/reveal/open).
-    wire_history(&history_w, &viewer_w, &viewer_state, &editor_state);
+    // Keep the local search index honest if captures were deleted outside the app.
+    search::prune_missing(&history::list_captures());
+    wire_history(&history_w, &viewer_w, &export_w, &viewer_state, &editor_state);
 
     // Real capture engine (DXGI worker thread) — reused from the Captili backend.
     let engine = CaptureEngine::start();
@@ -2152,6 +2207,7 @@ fn flash_history_done(h: &HistoryWindow, path: &str) {
 fn wire_history(
     history_w: &HistoryWindow,
     viewer_w: &ViewerWindow,
+    export_w: &ExportWindow,
     viewer_state: &ViewerState,
     editor_state: &Rc<RefCell<EditorState>>,
 ) {
@@ -2165,6 +2221,31 @@ fn wire_history(
     history_w.on_filter_changed({
         let w = history_w.as_weak();
         move || { if let Some(h) = w.upgrade() { rebuild_history(&h); } }
+    });
+    history_w.on_search_changed({
+        let w = history_w.as_weak();
+        move |_query| { if let Some(h) = w.upgrade() { rebuild_history(&h); } }
+    });
+    history_w.on_export_video({
+        let w = export_w.as_weak();
+        move |path| {
+            let Some(window) = w.upgrade() else { return };
+            let p = PathBuf::from(path.as_str());
+            let name = p.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+            let meta = std::fs::metadata(&p).ok()
+                .and_then(|m| m.modified().ok())
+                .map(|t| t.duration_since(std::time::UNIX_EPOCH).ok().map_or(0, |d| d.as_secs()))
+                .unwrap_or(0);
+            window.set_source_name(name.into());
+            window.set_source_path(path);
+            let when = chrono::DateTime::from_timestamp_millis((meta * 1000) as i64)
+                .map_or_else(|| "unknown date".to_owned(), |d| d.format("%Y-%m-%d %H:%M").to_string());
+            window.set_source_info(format!("{when} · {} bytes", std::fs::metadata(&p).map_or(0, |m| m.len())).into());
+            window.set_busy(false);
+            window.set_progress(0);
+            window.set_status("".into());
+            show_centered(&window, 560.0, 520.0);
+        }
     });
     history_w.on_delete_capture({
         let w = history_w.as_weak();

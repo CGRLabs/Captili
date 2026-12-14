@@ -55,6 +55,7 @@ export component HistoryThumb inherits Rectangle {
     callback reveal;
     callback delete;
     callback export-gif;
+    callback export-video;
     border-radius: Theme.radius-md;
     background: Theme.surface-media;
     border-width: 1px;
@@ -100,7 +101,8 @@ export component HistoryThumb inherits Rectangle {
                 if root.kind == 1: HorizontalLayout {
                     alignment: center;
                     spacing: 6px;
-                    if root.gif-ready: ThumbAct { icon: Icons.gif; busy: root.up-phase == 1; a11y-label: @tr("Export as GIF"); clicked => { root.export-gif(); } }
+                    if root.gif-ready: ThumbAct { icon: Icons.gif; a11y-label: @tr("Export as GIF"); clicked => { root.export-gif(); } }
+                    ThumbAct { icon: Icons.crop; a11y-label: @tr("Export video"); clicked => { root.export-video(); } }
                     ThumbAct { icon: Icons.folder-open; a11y-label: @tr("Reveal in folder"); clicked => { root.reveal(); } }
                     ThumbAct { icon: Icons.discard; danger: true; a11y-label: @tr("Delete"); clicked => { root.delete(); } }
                 }

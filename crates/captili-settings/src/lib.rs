@@ -64,6 +64,10 @@ pub struct Settings {
     pub language: String,
     // Show the zoom loupe during region selection (opt-OUT: None = on).
     pub magnifier: Option<bool>,
+    // Index OCR text for History search (opt-OUT: None = on).
+    pub index_ocr: Option<bool>,
+    // Rename new captures from OCR text (opt-IN: default off).
+    pub smart_filenames: bool,
     // Recording options. `capture_audio` is opt-OUT (None = on).
     pub capture_audio: Option<bool>,
     pub capture_mic: bool,
@@ -99,6 +103,12 @@ impl Settings {
     pub fn magnifier_enabled(&self) -> bool {
         self.magnifier.unwrap_or(true)
     }
+    /// Index OCR text for History search (defaults on when unset).
+    #[must_use]
+    pub fn index_ocr_enabled(&self) -> bool {
+        self.index_ocr.unwrap_or(true)
+    }
+
     /// Self-timer countdown length in seconds (defaults to 3 when unset).
     #[must_use]
     pub const fn timer_secs(&self) -> i32 {

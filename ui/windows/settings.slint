@@ -291,6 +291,8 @@ export component SettingsWindow inherits Window {
     callback set-dismiss(int);            // 0 → 5s · 1 → 7s · 2 → 10s
     callback set-language(int);           // index into the language list
     callback toggle-magnifier(bool);
+    callback toggle-index-ocr(bool);
+    callback toggle-smart-filenames(bool);
     in-out property <int> language-idx;
     in-out property <bool> autostart;
     in-out property <bool> highlight-cursor;
@@ -298,6 +300,8 @@ export component SettingsWindow inherits Window {
     in-out property <bool> open-with-images;
     in-out property <bool> copy-clipboard: true;
     in-out property <bool> magnifier: true;
+    in-out property <bool> index-ocr: true;
+    in-out property <bool> smart-filenames: false;
     in-out property <int> tray-left-click; // 0 menu · 1 region · 2 fullscreen · 3 timer · 4 record
     in-out property <int> timer-idx;       // 0 → 3s · 1 → 5s · 2 → 10s
     in-out property <int> dismiss-idx;     // 0 → 5s · 1 → 7s · 2 → 10s
@@ -498,6 +502,10 @@ export component SettingsWindow inherits Window {
                     }
                     Rectangle { height: 1px; background: Theme.divider; }
                     SettingRow { title: @tr("Show magnifier when selecting a region"); subtitle: @tr("A 4× zoom under the cursor with the live width × height, for pixel-precise selections."); on <=> root.magnifier; toggled(v) => { root.toggle-magnifier(v); } }
+                Rectangle { height: 1px; background: Theme.divider; }
+                SettingRow { title: @tr("Index text for search"); subtitle: @tr("Extract text from new captures in the background so History can search it. Stored locally."); on <=> root.index-ocr; toggled(v) => { root.toggle-index-ocr(v); } }
+                Rectangle { height: 1px; background: Theme.divider; }
+                SettingRow { title: @tr("Name captures from text"); subtitle: @tr("Rename new screenshots using text found in them, instead of a timestamp."); on <=> root.smart-filenames; toggled(v) => { root.toggle-smart-filenames(v); } }
                     Rectangle { height: 1px; background: Theme.divider; }
                     Row {
                         title: @tr("Auto-dismiss the capture panel");

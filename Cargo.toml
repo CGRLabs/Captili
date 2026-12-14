@@ -39,6 +39,8 @@ captili-ui = { path = "crates/captili-ui" }
 # The annotation editor's callback wiring; the maths is in captili-image.
 captili-editor = { path = "crates/captili-editor" }
 captili-settings = { path = "crates/captili-settings" }
+captili-export = { path = "crates/captili-export" }
+captili-history = { path = "crates/captili-history" }
 # The Linux shell. Staging only — it merges into the root package once
 # src/main.rs composes the seam instead of calling Win32 directly.
 captili-ocr = { path = "crates/captili-ocr" }
@@ -111,7 +113,7 @@ too_long_first_doc_paragraph = "allow"
 
 [package]
 name = "captili"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "Captili — native Windows screenshot + screen recording (Slint). Tray + floating windows, one process."
 authors = ["Ohgawa"]
@@ -133,6 +135,8 @@ captili-image = { workspace = true }
 captili-net = { workspace = true }
 # The settings schema. src/settings.rs is now only what acts on a setting.
 captili-settings = { workspace = true }
+captili-export = { workspace = true }
+captili-history = { workspace = true }
 # Every window, compiled once here rather than by this package's build script.
 captili-ui = { workspace = true }
 # The editor's window wiring, shared with the Linux shell.
@@ -146,7 +150,7 @@ trash = "5"
 # Native folder picker for the capture-folder setting.
 rfd = "0.15"
 # GIF frame decoding for the viewer's in-app animation (gif feature only).
-image = { version = "0.25", default-features = false, features = ["gif"] }
+image = { version = "0.25", default-features = false, features = ["gif", "png"] }
 # Decode the base64 PNG data URLs the engine returns for window-picker icons.
 base64 = "0.22"
 # Verify the minisign signature of a downloaded update installer before running
