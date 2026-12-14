@@ -65,6 +65,8 @@ export component TrayMenuWindow inherits Window {
     in property <string> sc-record;
     in property <string> sc-menu;
     in property <string> sc-ocr;
+    // A region was selected this session → offer "grab that area again".
+    in property <bool> can-repeat;
     // While a recording runs, capture actions can't open (DXGI is exclusive to
     // the recorder), so the menu swaps them for the recording controls — same
     // set the floating bar offers, reachable when the bar is off-screen/hidden.
@@ -95,6 +97,7 @@ export component TrayMenuWindow inherits Window {
                 TrayItem { icon: Icons.timer; label: @tr("Capture with timer"); clicked => { root.pick("timer"); } }
                 TrayItem { icon: Icons.scan-text; label: @tr("Extract text (OCR)"); shortcut: root.sc-ocr; clicked => { root.pick("ocr"); } }
                 TrayItem { icon: Icons.photo; label: @tr("Edit image from clipboard"); clicked => { root.pick("paste-image"); } }
+                if root.can-repeat: TrayItem { icon: Icons.focus; label: @tr("Repeat last capture"); clicked => { root.pick("repeat"); } }
                 Sep { }
                 TrayItem { icon: Icons.video; label: @tr("Record fullscreen"); shortcut: root.sc-record; clicked => { root.pick("record"); } }
                 TrayItem { icon: Icons.crop; label: @tr("Record region…"); clicked => { root.pick("record-region"); } }

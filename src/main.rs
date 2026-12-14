@@ -50,7 +50,7 @@ mod win;
 use ocr::run_ocr_for;
 use recording::{begin_recording, export_gif, gif_available};
 use editor::{EditorState, make_checker, open_editor, wire_editor};
-use history::{rebuild_history, forget_capture, populate_history, toggle_favorite};
+use history::{rebuild_history, forget_capture, populate_history, rename_capture, toggle_favorite};
 use hotkeys::{HkState, HK_IDS, HK_DEFAULTS, hk_default, shortcut_status, combo_display};
 use settings::{load_settings, default_settings, upload_capture_blocking, save_settings, release_print_screen, set_autostart, set_image_association, test_upload_blocking, check_update_blocking, download_and_apply_update, UpdateInfo};
 use win::{
@@ -527,6 +527,12 @@ thread_local! {
     static REOPEN: RefCell<Option<ReopenFn>> = const { RefCell::new(None) };
 }
 
+thread_local! {
+    // The last confirmed region selection, so "Repeat last capture" can grab
+    // the same area again without dragging it out every time.
+    static LAST_REGION: Cell<Option<Rect>> = const { Cell::new(None) };
+}
+
 /// CLI verbs mapped to the tray card's action ids, so a flag and a menu item
 /// can never drift apart. Used both by the instance that starts here and by
 /// one that forwards the verb to an already-running Captili.
@@ -542,6 +548,7 @@ fn cli_action(flag: &str) -> Option<&'static str> {
         "--menu" => "menu",
         "--history" => "history",
         "--settings" => "settings",
+        "--repeat" => "repeat",
         _ => return None,
     })
 }
@@ -891,6 +898,12 @@ running, the verb is forwarded to it instead of starting a second copy."),
     let current: Rc<RefCell<Option<PathBuf>>> = Rc::new(RefCell::new(None));
     // Auto-dismiss timer for the post-capture toast (shared, restarted per show).
     let actions_dismiss = Rc::new(slint::Timer::default());
+    // Kept aside for the tray's "Repeat last capture" row: the capture flows
+    // below take their own clones before that row is wired.
+    let repeat_current = current.clone();
+    let repeat_dismiss = actions_dismiss.clone();
+    let repeat_actions = actions_w.as_weak();
+    let repeat_handle = handle.clone();
 
     // "Fullscreen" → hide the menu, grab the primary monitor, save + show actions.
     menu_w.on_capture_fullscreen({
@@ -1077,6 +1090,8 @@ running, the verb is forwarded to it instead of starting a second copy."),
                     slint::Timer::single_shot(Duration::from_millis(120), move || start(rect));
                     return;
                 }
+                // Remembered for "Repeat last capture" (tray + --repeat).
+                LAST_REGION.with(|c| c.set(Some(rect)));
                 let Some(h) = handle.as_ref() else { return };
                 let img = match h.capture_region(rect) {
                     Ok(i) => i,
@@ -1603,6 +1618,14 @@ running, the verb is forwarded to it instead of starting a second copy."),
                     }
                 }
                 "paste-image" => { paste_image_into_editor(&ed); }
+                "repeat" => {
+                    if let (Some(rect), Some(h)) = (LAST_REGION.with(Cell::get), repeat_handle.as_ref()) {
+                        match h.capture_region(rect) {
+                            Ok(img) => present_capture(&repeat_actions, &repeat_current, &img, &repeat_dismiss),
+                            Err(e) => tracing::error!(error = %e, ?rect, "repeat capture"),
+                        }
+                    }
+                }
                 "history" => {
                     if let Some(h) = hw.upgrade() {
                         open_history(&h);
@@ -1727,6 +1750,8 @@ running, the verb is forwarded to it instead of starting a second copy."),
             t.set_sc_record(combo("record"));
             t.set_sc_menu(combo("menu"));
             t.set_sc_ocr(combo("ocr"));
+            // Only worth a row once a region has actually been selected.
+            t.set_can_repeat(crate::LAST_REGION.with(std::cell::Cell::get).is_some());
             // Swap to the recording controls while a capture is running; mirror
             // the bar's live audio/mic state so the mute rows read correctly.
             let recording = recorder_tray.borrow().is_some();
@@ -2369,6 +2394,16 @@ fn wire_history(
             toggle_favorite(std::path::Path::new(path.as_str()));
             if let Some(h) = w.upgrade() {
                 rebuild_history(&h);
+            }
+        }
+    });
+    history_w.on_rename_capture({
+        let w = history_w.as_weak();
+        move |path, name| {
+            // Repopulate rather than just rebuild: the renamed file has no
+            // thumbnail yet, and populate is what regenerates it.
+            if rename_capture(std::path::Path::new(path.as_str()), name.as_str()).is_some() {
+                populate_history(&w);
             }
         }
     });

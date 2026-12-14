@@ -58,6 +58,7 @@ export component HistoryThumb inherits Rectangle {
     callback export-gif;
     callback export-video;
     callback toggle-favorite;
+    callback rename-request;
     border-radius: Theme.radius-md;
     background: Theme.surface-media;
     border-width: 1px;
@@ -110,6 +111,25 @@ export component HistoryThumb inherits Rectangle {
                 }
             }
         }
+    }
+    // Rename, top-left (mirrors the star on the right): hover-revealed so the
+    // crowded action row doesn't grow a seventh button.
+    ren := Rectangle {
+        x: 6px;
+        y: 6px;
+        width: 26px;
+        height: 26px;
+        border-radius: 13px;
+        visible: hover.has-hover;
+        background: ren-touch.has-hover ? #000000d9 : #0000008c;
+        Icon {
+            source: Icons.text;
+            size: 14px;
+            color: #ffffffcc;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+        }
+        ren-touch := Clickable { clicked => { root.rename-request(); } }
     }
     // Star, top-right: always there once favourited, hover-revealed otherwise.
     // Its own hit area (rather than one more button in the crowded action row)

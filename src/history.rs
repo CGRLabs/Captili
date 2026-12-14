@@ -91,6 +91,53 @@ fn save_favorites(favs: &std::collections::HashSet<String>) {
     }
 }
 
+/// Rename a capture in place, keeping its extension. Returns the new path, or
+/// `None` when the name is empty or unchanged.
+///
+/// The thumbnail sidecar is dropped (it regenerates under the new name), the
+/// starred entry follows the file, and a name collision gets a numeric suffix
+/// instead of overwriting anything.
+pub fn rename_capture(old: &std::path::Path, new_name: &str) -> Option<PathBuf> {
+    let cleaned: String = new_name
+        .trim()
+        .chars()
+        .filter(|c| !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*'))
+        .collect();
+    let cleaned = cleaned.trim();
+    if cleaned.is_empty() {
+        return None;
+    }
+    // A typed extension is dropped: the file keeps its own (a png stays a png).
+    let stem = std::path::Path::new(cleaned)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(cleaned)
+        .trim();
+    if stem.is_empty() {
+        return None;
+    }
+    let ext = old.extension().and_then(|e| e.to_str()).unwrap_or("png");
+    let dir = old.parent()?;
+    let mut target = dir.join(format!("{stem}.{ext}"));
+    let mut n = 2;
+    while target != old && target.exists() {
+        target = dir.join(format!("{stem} ({n}).{ext}"));
+        n += 1;
+    }
+    if target == old {
+        return None;
+    }
+    std::fs::rename(old, &target).ok()?;
+    let _ = std::fs::remove_file(thumb_path(old));
+    let old_key = old.to_string_lossy().into_owned();
+    let mut favs = load_favorites();
+    if favs.remove(&old_key) {
+        favs.insert(target.to_string_lossy().into_owned());
+        save_favorites(&favs);
+    }
+    Some(target)
+}
+
 /// Flip the star on `p` (persisted file + the in-memory card cache) and return
 /// the new state.
 pub fn toggle_favorite(p: &std::path::Path) -> bool {
@@ -198,6 +245,11 @@ pub fn rebuild_history(h: &HistoryWindow) {
             groups.entry(order).or_insert_with(|| (label, Vec::new())).1.push(HistoryItem {
                 thumb: e.thumb.clone(),
                 path: e.path.to_string_lossy().as_ref().into(),
+                name: e
+                    .path
+                    .file_name()
+                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+                    .into(),
                 kind,
                 uploaded: is_uploaded(&e.path),
                 favorited: e.fav,

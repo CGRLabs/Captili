@@ -1,10 +1,11 @@
 import { LineEdit } from "std-widgets.slint";
 import { Theme, Icons } from "../theme.slint";
-import { Icon, WindowControls, HistoryThumb, Segmented, WindowShell, DragArea, UploadStatus } from "../components.slint";
+import { Icon, WindowControls, HistoryThumb, Segmented, WindowShell, DragArea, UploadStatus, Clickable } from "../components.slint";
 
 struct HistoryItem {
     thumb: image,
     path: string,
+    name: string, // file name, shown pre-filled in the rename dialog
     kind: int, // 0 image · 1 video (mp4) · 2 gif
     uploaded: bool, // already on the cloud → upload button offers "copy link"
     favorited: bool, // starred → always-visible badge, and the Favorites filter
@@ -53,6 +54,10 @@ export component HistoryWindow inherits Window {
     callback upload-capture(string);
     callback copy-link-capture(string);
     callback toggle-favorite-capture(string);
+    callback rename-capture(string, string); // old path, new name
+    // Rename dialog state: empty path = closed.
+    in-out property <string> rename-path: "";
+    in-out property <string> rename-text: "";
     in property <bool> gif-ready; // ffmpeg present → show GIF export on video cards
     in property <bool> upload-configured; // cloud upload set up → show it on image cards
     in property <int> upload-status;      // status code (see UploadStatus); 0 = hidden
@@ -215,12 +220,65 @@ export component HistoryWindow inherits Window {
                                 export-gif => { root.export-gif(item.path); }
                                 export-video => { root.export-video(item.path); }
                                 toggle-favorite => { root.toggle-favorite-capture(item.path); }
+                                rename-request => { root.rename-path = item.path; root.rename-text = item.name; }
                             }
                         }
                     }
                 }
             }
         }
+        }
+        // ── Rename dialog ──
+        if root.rename-path != "": Rectangle {
+            width: 100%;
+            height: 100%;
+            background: #00000066;
+            // The dim area cancels; the card below eats clicks on itself.
+            TouchArea { clicked => { root.rename-path = ""; } }
+            Rectangle {
+                width: min(parent.width - 64px, 380px);
+                height: dl.preferred-height + 32px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                border-radius: Theme.radius-md;
+                background: Theme.surface-1;
+                border-width: 1px;
+                border-color: Theme.border-subtle;
+                drop-shadow-blur: 24px;
+                drop-shadow-offset-y: 6px;
+                drop-shadow-color: #00000055;
+                TouchArea { } // swallow clicks on the card's padding
+                dl := VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    Text { text: @tr("Rename capture"); color: Theme.fg; font-size: Theme.text-title; font-weight: 600; }
+                    LineEdit {
+                        text <=> root.rename-text;
+                        height: 30px;
+                        accepted => { root.rename-capture(root.rename-path, root.rename-text); root.rename-path = ""; }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Rectangle { horizontal-stretch: 1; }
+                        Rectangle {
+                            width: 84px;
+                            height: 30px;
+                            border-radius: Theme.radius-sm;
+                            background: Theme.surface-2;
+                            Text { text: @tr("Cancel"); color: Theme.fg; font-size: Theme.text-small; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                            Clickable { clicked => { root.rename-path = ""; } }
+                        }
+                        Rectangle {
+                            width: 84px;
+                            height: 30px;
+                            border-radius: Theme.radius-sm;
+                            background: Theme.accent;
+                            Text { text: @tr("Rename"); color: white; font-size: Theme.text-small; font-weight: 600; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                            Clickable { clicked => { root.rename-capture(root.rename-path, root.rename-text); root.rename-path = ""; } }
+                        }
+                    }
+                }
+            }
         }
     }
 }

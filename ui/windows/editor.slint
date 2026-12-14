@@ -99,6 +99,9 @@ export component EditorWindow inherits Window {
     in-out property <float> zoom: 1.0; // multiplier on the fit-to-window scale
     in-out property <int> tool: 0; // 0 arrow · 1 rect · 2 ellipse · 3 line · 4 highlighter · 5 pixelate
     in-out property <color> draw-color: #ff1744;
+    // Recently used drawing colours (most recent first), pushed by the shell
+    // when a shape is committed. Shown above the fixed palette.
+    in property <[color]> recent-colors;
     in-out property <float> stroke: 6; // stroke width in screen px (slider)
     in-out property <bool> fill: false; // rect/ellipse filled with a translucent wash
     // ── Background frame (CleanShot-style) — Rust owns the applied state ──
@@ -227,6 +230,9 @@ export component EditorWindow inherits Window {
     callback add-shape(int, length, length, length, length, length, length, color, float, float, bool);
     callback add-text(length, length, length, length, string, color, float, int, float);
     callback add-badge(length, length, length, length, color, float, float);
+    // Eyedropper: stage coords + canvas size + zoom in, the source pixel's
+    // colour out (the shell owns the image, so it does the sampling).
+    callback sample-color(length, length, length, length, float) -> color;
     callback pen-start(length, length, length, length, color, float, float);
     callback pen-extend(length, length, length, length, float);
     callback pen-commit();
@@ -312,6 +318,7 @@ export component EditorWindow inherits Window {
                                 VerticalLayout { alignment: center; ToolBtn { icon: Icons.line; a11y-label: @tr("Line"); selected: root.tool == 3; clicked => { root.tool = 3; } } }
                                 VerticalLayout { alignment: center; ToolBtn { icon: Icons.highlighter; a11y-label: @tr("Highlight"); selected: root.tool == 4; clicked => { root.tool = 4; } } }
                                 VerticalLayout { alignment: center; ToolBtn { icon: Icons.pen; a11y-label: @tr("Pen"); selected: root.tool == 10; clicked => { root.tool = 10; } } }
+                                VerticalLayout { alignment: center; ToolBtn { icon: Icons.pipette; a11y-label: @tr("Pick colour"); selected: root.tool == 11; clicked => { root.tool = 11; } } }
                                 VerticalLayout { alignment: center; ToolBtn { icon: Icons.grid; a11y-label: @tr("Pixelate"); selected: root.tool == 5; clicked => { root.tool = 5; } } }
                                 VerticalLayout { alignment: center; ToolBtn { icon: Icons.text; a11y-label: @tr("Text"); selected: root.tool == 6; clicked => { root.tool = 6; } } }
                                 VerticalLayout { alignment: center; ToolBtn { icon: Icons.hash; a11y-label: @tr("Counter"); selected: root.tool == 9; clicked => { root.tool = 9; } } }
@@ -471,6 +478,16 @@ export component EditorWindow inherits Window {
                                                         Swatch { swatch: #000000; selected: root.draw-color == #000000; clicked => { root.draw-color = #000000; colorpop.close(); } }
                                                         Swatch { swatch: #ffffff; selected: root.draw-color == #ffffff; clicked => { root.draw-color = #ffffff; colorpop.close(); } }
                                                     }
+                                                    // Colours actually used (committed shapes), not every
+                                                    // intermediate shade a picker drag passes through.
+                                                    if root.recent-colors.length > 0: HorizontalLayout {
+                                                        spacing: 10px;
+                                                        for c in root.recent-colors: Swatch {
+                                                            swatch: c;
+                                                            selected: root.draw-color == c;
+                                                            clicked => { root.draw-color = c; colorpop.close(); }
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -555,10 +572,15 @@ export component EditorWindow inherits Window {
                         if (event.kind == PointerEventKind.down && root.tool == 10) {
                             root.pen-start(ta.pressed-x, ta.pressed-y, ta.width, ta.height, root.draw-color, root.stroke, root.zoom);
                         }
+                        // Eyedropper: read the pixel under the press into the
+                        // drawing colour. No shape is committed.
+                        if (event.kind == PointerEventKind.down && root.tool == 11) {
+                            root.draw-color = root.sample-color(ta.pressed-x, ta.pressed-y, ta.width, ta.height, root.zoom);
+                        }
                         if (event.kind == PointerEventKind.up && root.tool == 10) {
                             root.pen-commit();
                         }
-                        if (event.kind == PointerEventKind.up && root.tool != 7 && root.tool != 8 && root.tool != 10) {
+                        if (event.kind == PointerEventKind.up && root.tool != 7 && root.tool != 8 && root.tool != 10 && root.tool != 11) {
                             if (root.tool == 6) {
                                 // Commit any text in progress, then start a new one here.
                                 if (root.text-editing) {

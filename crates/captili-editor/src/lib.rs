@@ -35,6 +35,29 @@ fn thumb_path(src: &Path) -> PathBuf {
     dir.join(format!("{name}.jpg"))
 }
 
+thread_local! {
+    // Most-recent-first drawing colours, kept in the shell so the list
+    // survives closing and reopening the editor window.
+    static RECENT_COLORS: RefCell<Vec<slint::Color>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Remember `c` as just-used and push the list into the colour popup. Only
+/// committed shapes call this, so a picker drag doesn't flood the list with
+/// intermediate shades.
+fn push_recent(editor: &slint::Weak<EditorWindow>, c: slint::Color) {
+    const MAX: usize = 5;
+    let items = RECENT_COLORS.with(|r| {
+        let mut v = r.borrow_mut();
+        v.retain(|&x| x != c);
+        v.insert(0, c);
+        v.truncate(MAX);
+        v.clone()
+    });
+    if let Some(e) = editor.upgrade() {
+        e.set_recent_colors(slint::ModelRc::new(slint::VecModel::from(items)));
+    }
+}
+
 pub fn wire_editor(editor_w: &EditorWindow, editor_state: &Rc<RefCell<EditorState>>) {
     editor_w.on_dismiss({
         let w = editor_w.as_weak();
@@ -65,6 +88,7 @@ pub fn wire_editor(editor_w: &EditorWindow, editor_state: &Rc<RefCell<EditorStat
                 st.redo.clear();
                 st.sel = None;
             }
+            push_recent(&editor, color);
             editor_rerender(&editor, &state);
         }
     });
@@ -91,6 +115,7 @@ pub fn wire_editor(editor_w: &EditorWindow, editor_state: &Rc<RefCell<EditorStat
                 st.redo.clear();
                 st.sel = None;
             }
+            push_recent(&editor, color);
             editor_rerender(&editor, &state);
         }
     });
@@ -117,7 +142,29 @@ pub fn wire_editor(editor_w: &EditorWindow, editor_state: &Rc<RefCell<EditorStat
                 st.redo.clear();
                 st.sel = None;
             }
+            push_recent(&editor, color);
             editor_rerender(&editor, &state);
+        }
+    });
+    editor_w.on_sample_color({
+        let state = editor_state.clone();
+        move |x, y, cw, ch, zoom| {
+            let black = slint::Color::from_rgb_u8(0, 0, 0);
+            let st = state.borrow();
+            let Some((px, py, _)) = map_shot(&st, x, y, cw, ch, zoom) else { return black };
+            let Some(base) = st.base.as_ref() else { return black };
+            if base.width == 0 || base.height == 0 {
+                return black;
+            }
+            // Clamped into the image: the pointer can sit on the frame's
+            // padding, where the edge colour is what the user means.
+            let ix = (px.max(0.0) as u32).min(base.width - 1) as usize;
+            let iy = (py.max(0.0) as u32).min(base.height - 1) as usize;
+            let i = (iy * base.width as usize + ix) * 4;
+            let b = base.bgra.get(i).copied().unwrap_or(0);
+            let g = base.bgra.get(i + 1).copied().unwrap_or(0);
+            let r = base.bgra.get(i + 2).copied().unwrap_or(0);
+            slint::Color::from_rgb_u8(r, g, b)
         }
     });
     editor_w.on_pen_start({
@@ -134,6 +181,7 @@ pub fn wire_editor(editor_w: &EditorWindow, editor_state: &Rc<RefCell<EditorStat
                 st.pen_w = (stroke / ds).max(1.0);
                 st.sel = None;
             }
+            push_recent(&editor, color);
             editor_rerender(&editor, &state);
         }
     });
