@@ -44,10 +44,10 @@ pub fn system_language() -> String {
 pub const UPDATE_FEED: &str = "https://github.com/CGRLabs/Captili/releases/latest/download/latest.json";
 
 /// minisign public key (the base64 key line) the downloaded `captili.exe` must be
-/// signed with. The matching secret key (`.keys/captili.key`) signs it at release
-/// time (see installer/build.ps1). A tampered or unsigned download is rejected
-/// before it ever replaces the running binary.
-const UPDATE_PUBKEY: &str = "RWQVALBm0h7qFoqFzRiHilRh0PZodqrBZKlPcF6SJg/nTuhSStmOIMzP";
+/// signed with. The matching secret key (`.keys/captili.key`, next to the repo)
+/// signs it at release time (see installer/build.ps1). A tampered or unsigned
+/// download is rejected before it ever replaces the running binary.
+const UPDATE_PUBKEY: &str = "RWQJ2P1z2kZmId/GGK/nih57Azry7qCGTkrhXy4YDrT4jJQisgkJjW7/";
 
 /// A newer release: version, the new `captili.exe` URL, and its minisign
 /// signature — all that's needed to download, verify and swap it in.

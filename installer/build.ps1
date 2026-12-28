@@ -61,7 +61,7 @@ if (-not (Test-Path $Key)) { throw "secret key not found at $Key (override with 
 
 $sig = "$exe.minisig"
 if (Test-Path $sig) { Remove-Item $sig -Force }
-& $rsign sign -s $Key -x $sig $exe          # prompts for the key password
+& $rsign sign -W -s $Key -x $sig $exe       # passwordless key (rsign generate -W)
 if ($LASTEXITCODE -ne 0) { throw "rsign signing failed ($LASTEXITCODE)" }
 # .NET read: Get-Content -Raw attaches PSPath note-properties that ConvertTo-Json
 # would serialize as an object instead of the raw .minisig string.

@@ -43,12 +43,13 @@ No binaries are vendored: install the signing tool yourself (below).
   and rsign2 produces a minisign-compatible signature the app verifies (the same
   `minisign-verify` crate). Pure Rust, nothing vendored in the repo.
 - **The minisign secret key** whose public half is embedded in the app
-  (`src/settings.rs` `UPDATE_PUBKEY` = `RWQVALBm…`, key `16EA1ED266B00015` —
-  the pair of `.keys\captili.key.pub`).
-  `build.ps1 -Key` defaults to `..\..\.keys\captili.key` (the `.keys` folder next to
-the repo, resolved from the script, not a fixed drive); signing prompts for the
-  key password. If you sign with a *different* key, update `UPDATE_PUBKEY` and
-  ship that build first, or the download is rejected.
+  (`src/settings.rs` `UPDATE_PUBKEY` = `RWQJ2P1z…`), paired with
+  `.keys\captili.key.pub` in the `.keys` folder next to the repo. The key is
+  passwordless (`rsign generate -W`) so `build.ps1` can sign unattended.
+  `build.ps1 -Key` defaults to `..\..\.keys\captili.key` (resolved from the
+  script, not a fixed drive). Keep the secret key out of the repo and back it up:
+  if you sign with a *different* key, update `UPDATE_PUBKEY` and ship that build
+  first, or the download is rejected.
 
 ## Cut a release
 
