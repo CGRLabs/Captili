@@ -566,3 +566,183 @@ msgstr "Suivante"
 msgid "No capturable windows"
 msgstr "Aucune fenêtre capturable"
 
+msgid "#hex"
+msgstr "#hex"
+
+msgid "1 year"
+msgstr "1 an"
+
+msgid "30 days"
+msgstr "30 jours"
+
+msgid "30 fps"
+msgstr "30 i/s"
+
+msgid "6 months"
+msgstr "6 mois"
+
+msgid "60 fps"
+msgstr "60 i/s"
+
+msgid "90 days"
+msgstr "90 jours"
+
+msgid "Custom"
+msgstr "Personnalisé"
+
+msgid "Delete old captures automatically. Their thumbnails and search entries go with them."
+msgstr "Supprime automatiquement les anciennes captures, avec leurs miniatures et leurs entrées de recherche."
+
+msgid "Edit image from clipboard"
+msgstr "Modifier une image du presse-papiers"
+
+msgid "End (blank = full)"
+msgstr "Fin (vide = jusqu'au bout)"
+
+msgid "Export"
+msgstr "Exporter"
+
+msgid "Export recording"
+msgstr "Exporter l'enregistrement"
+
+msgid "Export video"
+msgstr "Exporter la vidéo"
+
+msgid "Extract text from new captures in the background so History can search it. Stored locally."
+msgstr "Extrait le texte des nouvelles captures en arrière-plan pour que l'historique puisse le rechercher. Enregistré localement."
+
+msgid "Forever"
+msgstr "Toujours"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "GIF fps"
+msgstr "i/s du GIF"
+
+msgid "GIF · 1080p"
+msgstr "GIF · 1080p"
+
+msgid "GIF · 720p"
+msgstr "GIF · 720p"
+
+msgid "Impact"
+msgstr "Impact"
+
+msgid "Index text for search"
+msgstr "Indexer le texte pour la recherche"
+
+msgid "Interface appearance. System follows the desktop."
+msgstr "Apparence de l'interface. « Système » suit le bureau."
+
+msgid "JPG"
+msgstr "JPG"
+
+msgid "Keep history"
+msgstr "Conserver l'historique"
+
+msgid "MP4 · 1080p"
+msgstr "MP4 · 1080p"
+
+msgid "MP4 · 720p"
+msgstr "MP4 · 720p"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Name captures from text"
+msgstr "Nommer les captures d'après le texte"
+
+msgid "Off = the shortcut saves and copies the screen without any window appearing."
+msgstr "Désactivé = le raccourci enregistre et copie l'écran sans afficher aucune fenêtre."
+
+msgid "Original"
+msgstr "Original"
+
+msgid "PNG"
+msgstr "PNG"
+
+msgid "Pick colour"
+msgstr "Choisir une couleur"
+
+msgid "Pin on top"
+msgstr "Épingler au premier plan"
+
+msgid "Preset"
+msgstr "Préréglage"
+
+msgid "Quick capture (silent)"
+msgstr "Capture rapide (silencieuse)"
+
+msgid "Rename"
+msgstr "Renommer"
+
+msgid "Rename capture"
+msgstr "Renommer la capture"
+
+msgid "Rename new screenshots using text found in them, instead of a timestamp."
+msgstr "Nommer les nouvelles captures avec le texte qu'elles contiennent plutôt qu'avec l'heure."
+
+msgid "Repeat last capture"
+msgstr "Répéter la dernière capture"
+
+msgid "Sans"
+msgstr "Sans empattement"
+
+msgid "Scale"
+msgstr "Mise à l'échelle"
+
+msgid "Search captures and text…"
+msgstr "Rechercher dans les captures et les textes…"
+
+msgid "Serif"
+msgstr "Avec empattement"
+
+msgid "Silent capture shows the quick-actions panel"
+msgstr "Afficher le panneau d'actions rapides après une capture silencieuse"
+
+msgid "Starred"
+msgstr "Favoris"
+
+msgid "Start"
+msgstr "Début"
+
+msgid "Trim (seconds)"
+msgstr "Rogner (secondes)"
+
+msgid "Unpin"
+msgstr "Désépingler"
+
+msgid "height"
+msgstr "hauteur"
+
+msgid "width"
+msgstr "largeur"
+
+msgid "x"
+msgstr "x"
+
+msgid "y"
+msgstr "y"
+
+msgid "Bucket"
+msgstr "Compartiment"
+
+msgid "Capture"
+msgstr "Capture"
+
+msgid "Diagnostic"
+msgstr "Diagnostic"
+
+msgid "Ellipse"
+msgstr "Ellipse"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Photos"
+msgstr "Photos"
+
+msgid "Rectangle"
+msgstr "Rectangle"
+

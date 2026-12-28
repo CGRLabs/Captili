@@ -587,3 +587,162 @@ msgstr "下一张"
 msgid "No capturable windows"
 msgstr "没有可截取的窗口"
 
+msgid "#hex"
+msgstr "#十六进制"
+
+msgid "1 year"
+msgstr "1 年"
+
+msgid "30 days"
+msgstr "30 天"
+
+msgid "30 fps"
+msgstr "30 帧/秒"
+
+msgid "6 months"
+msgstr "6 个月"
+
+msgid "60 fps"
+msgstr "60 帧/秒"
+
+msgid "90 days"
+msgstr "90 天"
+
+msgid "Custom"
+msgstr "自定义"
+
+msgid "Delete old captures automatically. Their thumbnails and search entries go with them."
+msgstr "自动删除旧截图及录屏，同时清理其缩略图和搜索索引。"
+
+msgid "Edit image from clipboard"
+msgstr "编辑剪贴板中的图片"
+
+msgid "End (blank = full)"
+msgstr "结束（留空表示到结尾）"
+
+msgid "Export"
+msgstr "导出"
+
+msgid "Export recording"
+msgstr "导出录制"
+
+msgid "Export video"
+msgstr "导出视频"
+
+msgid "Extract text from new captures in the background so History can search it. Stored locally."
+msgstr "在后台识别新截图的文字以供历史记录搜索，仅保存在本地。"
+
+msgid "Forever"
+msgstr "永久保留"
+
+msgid "Format"
+msgstr "格式"
+
+msgid "GIF fps"
+msgstr "GIF 帧率"
+
+msgid "GIF · 1080p"
+msgstr "GIF · 1080p"
+
+msgid "GIF · 720p"
+msgstr "GIF · 720p"
+
+msgid "Impact"
+msgstr "冲击"
+
+msgid "Index text for search"
+msgstr "为搜索建立文字索引"
+
+msgid "Interface appearance. System follows the desktop."
+msgstr "界面外观。“系统”将跟随桌面主题。"
+
+msgid "JPG"
+msgstr "JPG"
+
+msgid "Keep history"
+msgstr "保留历史记录"
+
+msgid "MP4 · 1080p"
+msgstr "MP4 · 1080p"
+
+msgid "MP4 · 720p"
+msgstr "MP4 · 720p"
+
+msgid "Mono"
+msgstr "等宽"
+
+msgid "Name captures from text"
+msgstr "按文字命名截图"
+
+msgid "Off = the shortcut saves and copies the screen without any window appearing."
+msgstr "关闭 = 快捷键保存并复制屏幕，不显示任何窗口。"
+
+msgid "Original"
+msgstr "原始"
+
+msgid "PNG"
+msgstr "PNG"
+
+msgid "Pick colour"
+msgstr "选取颜色"
+
+msgid "Pin on top"
+msgstr "置顶"
+
+msgid "Preset"
+msgstr "预设"
+
+msgid "Quick capture (silent)"
+msgstr "快速截图（静默）"
+
+msgid "Rename"
+msgstr "重命名"
+
+msgid "Rename capture"
+msgstr "重命名截图"
+
+msgid "Rename new screenshots using text found in them, instead of a timestamp."
+msgstr "使用新截图中识别到的文字命名，而不是时间戳。"
+
+msgid "Repeat last capture"
+msgstr "重复上次截图"
+
+msgid "Sans"
+msgstr "无衬线"
+
+msgid "Scale"
+msgstr "缩放"
+
+msgid "Search captures and text…"
+msgstr "搜索截图和文字…"
+
+msgid "Serif"
+msgstr "衬线"
+
+msgid "Silent capture shows the quick-actions panel"
+msgstr "静默截图后显示快捷操作面板"
+
+msgid "Starred"
+msgstr "已加星标"
+
+msgid "Start"
+msgstr "开始"
+
+msgid "Trim (seconds)"
+msgstr "裁剪（秒）"
+
+msgid "Unpin"
+msgstr "取消置顶"
+
+msgid "height"
+msgstr "高度"
+
+msgid "width"
+msgstr "宽度"
+
+msgid "x"
+msgstr "x"
+
+msgid "y"
+msgstr "y"
+

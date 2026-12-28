@@ -587,3 +587,162 @@ msgstr "다음"
 msgid "No capturable windows"
 msgstr "캡처할 창이 없습니다"
 
+msgid "#hex"
+msgstr "#16진수"
+
+msgid "1 year"
+msgstr "1년"
+
+msgid "30 days"
+msgstr "30일"
+
+msgid "30 fps"
+msgstr "30 fps"
+
+msgid "6 months"
+msgstr "6개월"
+
+msgid "60 fps"
+msgstr "60 fps"
+
+msgid "90 days"
+msgstr "90일"
+
+msgid "Custom"
+msgstr "사용자 지정"
+
+msgid "Delete old captures automatically. Their thumbnails and search entries go with them."
+msgstr "오래된 캡처를 자동으로 삭제하며, 미리보기 이미지와 검색 항목도 함께 삭제됩니다."
+
+msgid "Edit image from clipboard"
+msgstr "클립보드 이미지 편집"
+
+msgid "End (blank = full)"
+msgstr "끝 (비워 두면 전체)"
+
+msgid "Export"
+msgstr "내보내기"
+
+msgid "Export recording"
+msgstr "녹화 내보내기"
+
+msgid "Export video"
+msgstr "동영상 내보내기"
+
+msgid "Extract text from new captures in the background so History can search it. Stored locally."
+msgstr "새 캡처의 텍스트를 백그라운드에서 추출해 기록에서 검색할 수 있도록 합니다. 로컬에 저장됩니다."
+
+msgid "Forever"
+msgstr "영구 보관"
+
+msgid "Format"
+msgstr "형식"
+
+msgid "GIF fps"
+msgstr "GIF 프레임레이트"
+
+msgid "GIF · 1080p"
+msgstr "GIF · 1080p"
+
+msgid "GIF · 720p"
+msgstr "GIF · 720p"
+
+msgid "Impact"
+msgstr "임팩트"
+
+msgid "Index text for search"
+msgstr "검색용 텍스트 색인 생성"
+
+msgid "Interface appearance. System follows the desktop."
+msgstr "인터페이스 외관입니다. «시스템»은 바탕 화면을 따릅니다."
+
+msgid "JPG"
+msgstr "JPG"
+
+msgid "Keep history"
+msgstr "기록 보관"
+
+msgid "MP4 · 1080p"
+msgstr "MP4 · 1080p"
+
+msgid "MP4 · 720p"
+msgstr "MP4 · 720p"
+
+msgid "Mono"
+msgstr "고정폭"
+
+msgid "Name captures from text"
+msgstr "텍스트로 캡처 이름 지정"
+
+msgid "Off = the shortcut saves and copies the screen without any window appearing."
+msgstr "끄기 = 단축키가 창을 띄우지 않고 화면을 저장하고 복사합니다."
+
+msgid "Original"
+msgstr "원본"
+
+msgid "PNG"
+msgstr "PNG"
+
+msgid "Pick colour"
+msgstr "색상 선택"
+
+msgid "Pin on top"
+msgstr "맨 위에 고정"
+
+msgid "Preset"
+msgstr "프리셋"
+
+msgid "Quick capture (silent)"
+msgstr "빠른 캡처 (무음)"
+
+msgid "Rename"
+msgstr "이름 바꾸기"
+
+msgid "Rename capture"
+msgstr "캡처 이름 바꾸기"
+
+msgid "Rename new screenshots using text found in them, instead of a timestamp."
+msgstr "새 스크린샷을 시간 대신 인식된 텍스트로 이름 짓습니다."
+
+msgid "Repeat last capture"
+msgstr "마지막 캡처 반복"
+
+msgid "Sans"
+msgstr "산세리프"
+
+msgid "Scale"
+msgstr "크기 조절"
+
+msgid "Search captures and text…"
+msgstr "캡처 및 텍스트 검색…"
+
+msgid "Serif"
+msgstr "세리프"
+
+msgid "Silent capture shows the quick-actions panel"
+msgstr "무음 캡처 후 빠른 작업 패널 표시"
+
+msgid "Starred"
+msgstr "별표 표시"
+
+msgid "Start"
+msgstr "시작"
+
+msgid "Trim (seconds)"
+msgstr "자르기 (초)"
+
+msgid "Unpin"
+msgstr "고정 해제"
+
+msgid "height"
+msgstr "높이"
+
+msgid "width"
+msgstr "너비"
+
+msgid "x"
+msgstr "x"
+
+msgid "y"
+msgstr "y"
+

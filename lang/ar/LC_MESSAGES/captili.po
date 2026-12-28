@@ -587,3 +587,162 @@ msgstr "التالي"
 msgid "No capturable windows"
 msgstr "لا توجد نوافذ قابلة للالتقاط"
 
+msgid "#hex"
+msgstr "#ست عشري"
+
+msgid "1 year"
+msgstr "سنة واحدة"
+
+msgid "30 days"
+msgstr "30 يومًا"
+
+msgid "30 fps"
+msgstr "30 إطار/ث"
+
+msgid "6 months"
+msgstr "6 أشهر"
+
+msgid "60 fps"
+msgstr "60 إطار/ث"
+
+msgid "90 days"
+msgstr "90 يومًا"
+
+msgid "Custom"
+msgstr "مخصص"
+
+msgid "Delete old captures automatically. Their thumbnails and search entries go with them."
+msgstr "حذف الالتقاطات القديمة تلقائيًا، مع صورها المصغّرة ونتائج البحث."
+
+msgid "Edit image from clipboard"
+msgstr "تعديل صورة من الحافظة"
+
+msgid "End (blank = full)"
+msgstr "النهاية (فارغ = حتى النهاية)"
+
+msgid "Export"
+msgstr "تصدير"
+
+msgid "Export recording"
+msgstr "تصدير التسجيل"
+
+msgid "Export video"
+msgstr "تصدير الفيديو"
+
+msgid "Extract text from new captures in the background so History can search it. Stored locally."
+msgstr "استخراج النص من الالتقاطات الجديدة في الخلفية ليتمكن السجل من البحث فيه. يُحفظ محليًا."
+
+msgid "Forever"
+msgstr "إلى الأبد"
+
+msgid "Format"
+msgstr "الصيغة"
+
+msgid "GIF fps"
+msgstr "معدل إطارات GIF"
+
+msgid "GIF · 1080p"
+msgstr "GIF · 1080p"
+
+msgid "GIF · 720p"
+msgstr "GIF · 720p"
+
+msgid "Impact"
+msgstr "تأثير"
+
+msgid "Index text for search"
+msgstr "فهرسة النص للبحث"
+
+msgid "Interface appearance. System follows the desktop."
+msgstr "مظهر الواجهة. «النظام» يتبع سطح المكتب."
+
+msgid "JPG"
+msgstr "JPG"
+
+msgid "Keep history"
+msgstr "الاحتفاظ بالسجل"
+
+msgid "MP4 · 1080p"
+msgstr "MP4 · 1080p"
+
+msgid "MP4 · 720p"
+msgstr "MP4 · 720p"
+
+msgid "Mono"
+msgstr "أحادي"
+
+msgid "Name captures from text"
+msgstr "تسمية الالتقاطات من النص"
+
+msgid "Off = the shortcut saves and copies the screen without any window appearing."
+msgstr "إيقاف = يحفظ الاختصار الشاشة وينسخها دون ظهور أي نافذة."
+
+msgid "Original"
+msgstr "الأصلي"
+
+msgid "PNG"
+msgstr "PNG"
+
+msgid "Pick colour"
+msgstr "اختيار لون"
+
+msgid "Pin on top"
+msgstr "تثبيت في الأعلى"
+
+msgid "Preset"
+msgstr "إعداد جاهز"
+
+msgid "Quick capture (silent)"
+msgstr "التقاط سريع (صامت)"
+
+msgid "Rename"
+msgstr "إعادة تسمية"
+
+msgid "Rename capture"
+msgstr "إعادة تسمية الالتقاط"
+
+msgid "Rename new screenshots using text found in them, instead of a timestamp."
+msgstr "تسمية لقطات الشاشة الجديدة بالنص الموجود فيها بدلًا من الوقت."
+
+msgid "Repeat last capture"
+msgstr "تكرار آخر التقاط"
+
+msgid "Sans"
+msgstr "بدون شرائح"
+
+msgid "Scale"
+msgstr "تحجيم"
+
+msgid "Search captures and text…"
+msgstr "البحث في الالتقاطات والنصوص…"
+
+msgid "Serif"
+msgstr "بشرائح"
+
+msgid "Silent capture shows the quick-actions panel"
+msgstr "إظهار لوحة الإجراءات السريعة بعد الالتقاط الصامت"
+
+msgid "Starred"
+msgstr "المميزة بنجمة"
+
+msgid "Start"
+msgstr "البداية"
+
+msgid "Trim (seconds)"
+msgstr "القص (بالثواني)"
+
+msgid "Unpin"
+msgstr "إلغاء التثبيت"
+
+msgid "height"
+msgstr "الارتفاع"
+
+msgid "width"
+msgstr "العرض"
+
+msgid "x"
+msgstr "س"
+
+msgid "y"
+msgstr "ص"
+

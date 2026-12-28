@@ -587,3 +587,162 @@ msgstr "अगला"
 msgid "No capturable windows"
 msgstr "कोई कैप्चर करने योग्य विंडो नहीं"
 
+msgid "#hex"
+msgstr "#हेक्स"
+
+msgid "1 year"
+msgstr "1 वर्ष"
+
+msgid "30 days"
+msgstr "30 दिन"
+
+msgid "30 fps"
+msgstr "30 fps"
+
+msgid "6 months"
+msgstr "6 महीने"
+
+msgid "60 fps"
+msgstr "60 fps"
+
+msgid "90 days"
+msgstr "90 दिन"
+
+msgid "Custom"
+msgstr "कस्टम"
+
+msgid "Delete old captures automatically. Their thumbnails and search entries go with them."
+msgstr "पुराने कैप्चर स्वतः हटाएँ; उनके थंबनेल और खोज प्रविष्टियाँ भी हटेंगी।"
+
+msgid "Edit image from clipboard"
+msgstr "क्लिपबोर्ड से छवि संपादित करें"
+
+msgid "End (blank = full)"
+msgstr "अंत (खाली = अंत तक)"
+
+msgid "Export"
+msgstr "निर्यात करें"
+
+msgid "Export recording"
+msgstr "रिकॉर्डिंग निर्यात करें"
+
+msgid "Export video"
+msgstr "वीडियो निर्यात करें"
+
+msgid "Extract text from new captures in the background so History can search it. Stored locally."
+msgstr "इतिहास में खोज के लिए नए कैप्चर का टेक्स्ट पृष्ठभूमि में निकालें। स्थानीय रूप से संग्रहीत।"
+
+msgid "Forever"
+msgstr "हमेशा"
+
+msgid "Format"
+msgstr "प्रारूप"
+
+msgid "GIF fps"
+msgstr "GIF fps"
+
+msgid "GIF · 1080p"
+msgstr "GIF · 1080p"
+
+msgid "GIF · 720p"
+msgstr "GIF · 720p"
+
+msgid "Impact"
+msgstr "प्रभाव"
+
+msgid "Index text for search"
+msgstr "खोज के लिए टेक्स्ट अनुक्रमित करें"
+
+msgid "Interface appearance. System follows the desktop."
+msgstr "इंटरफ़ेस की दिखावट। «सिस्टम» डेस्कटॉप का अनुसरण करता है।"
+
+msgid "JPG"
+msgstr "JPG"
+
+msgid "Keep history"
+msgstr "इतिहास रखें"
+
+msgid "MP4 · 1080p"
+msgstr "MP4 · 1080p"
+
+msgid "MP4 · 720p"
+msgstr "MP4 · 720p"
+
+msgid "Mono"
+msgstr "मोनो"
+
+msgid "Name captures from text"
+msgstr "टेक्स्ट से कैप्चर का नाम रखें"
+
+msgid "Off = the shortcut saves and copies the screen without any window appearing."
+msgstr "बंद = शॉर्टकट बिना कोई विंडो दिखाए स्क्रीन सहेजता और कॉपी करता है।"
+
+msgid "Original"
+msgstr "मूल"
+
+msgid "PNG"
+msgstr "PNG"
+
+msgid "Pick colour"
+msgstr "रंग चुनें"
+
+msgid "Pin on top"
+msgstr "ऊपर पिन करें"
+
+msgid "Preset"
+msgstr "प्रेट"
+
+msgid "Quick capture (silent)"
+msgstr "त्वरित कैप्चर (मौन)"
+
+msgid "Rename"
+msgstr "नाम बदलें"
+
+msgid "Rename capture"
+msgstr "कैप्चर का नाम बदलें"
+
+msgid "Rename new screenshots using text found in them, instead of a timestamp."
+msgstr "नए स्क्रीनशॉट का नाम समय के बजाय उनमें मिले टेक्स्ट से रखें।"
+
+msgid "Repeat last capture"
+msgstr "अंतिम कैप्चर दोहराएँ"
+
+msgid "Sans"
+msgstr "सैन्स-सेरिफ़"
+
+msgid "Scale"
+msgstr "स्केल"
+
+msgid "Search captures and text…"
+msgstr "कैप्चर और टेक्स्ट खोजें…"
+
+msgid "Serif"
+msgstr "सेरिफ़"
+
+msgid "Silent capture shows the quick-actions panel"
+msgstr "मौन कैप्चर के बाद त्वरित-क्रियाएँ पैनल दिखाएँ"
+
+msgid "Starred"
+msgstr "तारांकित"
+
+msgid "Start"
+msgstr "प्रारंभ"
+
+msgid "Trim (seconds)"
+msgstr "काटें (सेकंड)"
+
+msgid "Unpin"
+msgstr "पिन हटाएँ"
+
+msgid "height"
+msgstr "ऊँचाई"
+
+msgid "width"
+msgstr "चौड़ाई"
+
+msgid "x"
+msgstr "x"
+
+msgid "y"
+msgstr "y"
+

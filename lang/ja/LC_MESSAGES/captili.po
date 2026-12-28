@@ -587,3 +587,162 @@ msgstr "次へ"
 msgid "No capturable windows"
 msgstr "キャプチャ可能なウィンドウがありません"
 
+msgid "#hex"
+msgstr "#16進数"
+
+msgid "1 year"
+msgstr "1 年"
+
+msgid "30 days"
+msgstr "30 日"
+
+msgid "30 fps"
+msgstr "30 fps"
+
+msgid "6 months"
+msgstr "6 か月"
+
+msgid "60 fps"
+msgstr "60 fps"
+
+msgid "90 days"
+msgstr "90 日"
+
+msgid "Custom"
+msgstr "カスタム"
+
+msgid "Delete old captures automatically. Their thumbnails and search entries go with them."
+msgstr "古いキャプチャを自動削除します。サムネイルと検索インデックスも削除されます。"
+
+msgid "Edit image from clipboard"
+msgstr "クリップボードの画像を編集"
+
+msgid "End (blank = full)"
+msgstr "終了（空欄で最後まで）"
+
+msgid "Export"
+msgstr "エクスポート"
+
+msgid "Export recording"
+msgstr "録画をエクスポート"
+
+msgid "Export video"
+msgstr "動画をエクスポート"
+
+msgid "Extract text from new captures in the background so History can search it. Stored locally."
+msgstr "新しいキャプチャのテキストをバックグラウンドで抽出し、履歴から検索できるようにします。ローカルに保存されます。"
+
+msgid "Forever"
+msgstr "無期限"
+
+msgid "Format"
+msgstr "形式"
+
+msgid "GIF fps"
+msgstr "GIF フレームレート"
+
+msgid "GIF · 1080p"
+msgstr "GIF · 1080p"
+
+msgid "GIF · 720p"
+msgstr "GIF · 720p"
+
+msgid "Impact"
+msgstr "インパクト"
+
+msgid "Index text for search"
+msgstr "検索用にテキストを索引付け"
+
+msgid "Interface appearance. System follows the desktop."
+msgstr "外観設定。「システム」はデスクトップに追随します。"
+
+msgid "JPG"
+msgstr "JPG"
+
+msgid "Keep history"
+msgstr "履歴を保持"
+
+msgid "MP4 · 1080p"
+msgstr "MP4 · 1080p"
+
+msgid "MP4 · 720p"
+msgstr "MP4 · 720p"
+
+msgid "Mono"
+msgstr "等幅"
+
+msgid "Name captures from text"
+msgstr "テキストからキャプチャに名前を付ける"
+
+msgid "Off = the shortcut saves and copies the screen without any window appearing."
+msgstr "オフ = ショートカットで画面を保存・コピーし、ウィンドウは表示しません。"
+
+msgid "Original"
+msgstr "元の画像"
+
+msgid "PNG"
+msgstr "PNG"
+
+msgid "Pick colour"
+msgstr "色を選択"
+
+msgid "Pin on top"
+msgstr "最前面に固定"
+
+msgid "Preset"
+msgstr "プリセット"
+
+msgid "Quick capture (silent)"
+msgstr "クイックキャプチャ（サイレント）"
+
+msgid "Rename"
+msgstr "名前を変更"
+
+msgid "Rename capture"
+msgstr "キャプチャの名前を変更"
+
+msgid "Rename new screenshots using text found in them, instead of a timestamp."
+msgstr "新しいスクリーンショットを時刻ではなく、写っている文字から命名します。"
+
+msgid "Repeat last capture"
+msgstr "前回のキャプチャを繰り返す"
+
+msgid "Sans"
+msgstr "サンセリフ"
+
+msgid "Scale"
+msgstr "拡大縮小"
+
+msgid "Search captures and text…"
+msgstr "キャプチャとテキストを検索…"
+
+msgid "Serif"
+msgstr "セリフ"
+
+msgid "Silent capture shows the quick-actions panel"
+msgstr "サイレントキャプチャ後にクイック操作パネルを表示"
+
+msgid "Starred"
+msgstr "お気に入り"
+
+msgid "Start"
+msgstr "開始"
+
+msgid "Trim (seconds)"
+msgstr "トリム（秒）"
+
+msgid "Unpin"
+msgstr "固定を解除"
+
+msgid "height"
+msgstr "高さ"
+
+msgid "width"
+msgstr "幅"
+
+msgid "x"
+msgstr "x"
+
+msgid "y"
+msgstr "y"
+

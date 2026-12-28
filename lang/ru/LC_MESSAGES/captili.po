@@ -587,3 +587,162 @@ msgstr "Следующий"
 msgid "No capturable windows"
 msgstr "Нет окон для захвата"
 
+msgid "#hex"
+msgstr "#hex"
+
+msgid "1 year"
+msgstr "1 год"
+
+msgid "30 days"
+msgstr "30 дней"
+
+msgid "30 fps"
+msgstr "30 к/с"
+
+msgid "6 months"
+msgstr "6 месяцев"
+
+msgid "60 fps"
+msgstr "60 к/с"
+
+msgid "90 days"
+msgstr "90 дней"
+
+msgid "Custom"
+msgstr "Свой"
+
+msgid "Delete old captures automatically. Their thumbnails and search entries go with them."
+msgstr "Автоматически удалять старые снимки вместе с миниатюрами и записями поиска."
+
+msgid "Edit image from clipboard"
+msgstr "Редактировать изображение из буфера обмена"
+
+msgid "End (blank = full)"
+msgstr "Конец (пусто = до конца)"
+
+msgid "Export"
+msgstr "Экспорт"
+
+msgid "Export recording"
+msgstr "Экспорт записи"
+
+msgid "Export video"
+msgstr "Экспорт видео"
+
+msgid "Extract text from new captures in the background so History can search it. Stored locally."
+msgstr "Распознавать текст новых снимков в фоне, чтобы его можно было найти в истории. Хранится локально."
+
+msgid "Forever"
+msgstr "Всегда"
+
+msgid "Format"
+msgstr "Формат"
+
+msgid "GIF fps"
+msgstr "К/с для GIF"
+
+msgid "GIF · 1080p"
+msgstr "GIF · 1080p"
+
+msgid "GIF · 720p"
+msgstr "GIF · 720p"
+
+msgid "Impact"
+msgstr "Удар"
+
+msgid "Index text for search"
+msgstr "Индексировать текст для поиска"
+
+msgid "Interface appearance. System follows the desktop."
+msgstr "Оформление интерфейса. «Система» следует за рабочим столом."
+
+msgid "JPG"
+msgstr "JPG"
+
+msgid "Keep history"
+msgstr "Хранить историю"
+
+msgid "MP4 · 1080p"
+msgstr "MP4 · 1080p"
+
+msgid "MP4 · 720p"
+msgstr "MP4 · 720p"
+
+msgid "Mono"
+msgstr "Моно"
+
+msgid "Name captures from text"
+msgstr "Именовать снимки по тексту"
+
+msgid "Off = the shortcut saves and copies the screen without any window appearing."
+msgstr "Выкл. = сочетание сохраняет и копирует экран без появления каких-либо окон."
+
+msgid "Original"
+msgstr "Оригинал"
+
+msgid "PNG"
+msgstr "PNG"
+
+msgid "Pick colour"
+msgstr "Выбрать цвет"
+
+msgid "Pin on top"
+msgstr "Закрепить поверх окон"
+
+msgid "Preset"
+msgstr "Пресет"
+
+msgid "Quick capture (silent)"
+msgstr "Быстрый снимок (тихий)"
+
+msgid "Rename"
+msgstr "Переименовать"
+
+msgid "Rename capture"
+msgstr "Переименовать снимок"
+
+msgid "Rename new screenshots using text found in them, instead of a timestamp."
+msgstr "Именовать новые снимки по распознанному тексту вместо отметки времени."
+
+msgid "Repeat last capture"
+msgstr "Повторить последний снимок"
+
+msgid "Sans"
+msgstr "Без засечек"
+
+msgid "Scale"
+msgstr "Масштаб"
+
+msgid "Search captures and text…"
+msgstr "Поиск снимков и текста…"
+
+msgid "Serif"
+msgstr "С засечками"
+
+msgid "Silent capture shows the quick-actions panel"
+msgstr "Показывать панель быстрых действий после тихого снимка"
+
+msgid "Starred"
+msgstr "Избранное"
+
+msgid "Start"
+msgstr "Начало"
+
+msgid "Trim (seconds)"
+msgstr "Обрезка (секунды)"
+
+msgid "Unpin"
+msgstr "Открепить"
+
+msgid "height"
+msgstr "высота"
+
+msgid "width"
+msgstr "ширина"
+
+msgid "x"
+msgstr "x"
+
+msgid "y"
+msgstr "y"
+
