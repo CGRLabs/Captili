@@ -875,7 +875,7 @@ running, the verb is forwarded to it instead of starting a second copy."),
             window.set_busy(true);
             window.set_progress(0);
             window.set_status("Exporting…".into());
-            export::run(w.clone(), job, source);
+            export::run(w.clone(), &job, &source);
         }
     });
 
@@ -1643,7 +1643,7 @@ running, the verb is forwarded to it instead of starting a second copy."),
         let bw = rec_bar.as_weak();
         let hk = hk_state.clone();
         let ocr_region = start_ocr_region.clone();
-        let ed = editor_state.clone();
+        let ed = editor_state;
         let silent = silent_shot.clone();
         move |id| {
             if let Some(t) = tw.upgrade() {
@@ -2007,7 +2007,7 @@ running, the verb is forwarded to it instead of starting a second copy."),
         .find(|p| is_media(p) && p.is_file());
     if let Some(path) = arg_media {
         open_in_viewer(&viewer_w.as_weak(), &viewer_state, path);
-    } else if let Some(action) = cli.clone() {
+    } else if let Some(action) = cli {
         // Same settle as the menu below: a window shown before winit resolves
         // the monitor scale lands un-centred.
         let t = tray_w.as_weak();
@@ -2527,8 +2527,7 @@ fn wire_history(
             let name = p.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
             let meta = std::fs::metadata(&p).ok()
                 .and_then(|m| m.modified().ok())
-                .map(|t| t.duration_since(std::time::UNIX_EPOCH).ok().map_or(0, |d| d.as_secs()))
-                .unwrap_or(0);
+                .map_or(0, |t| t.duration_since(std::time::UNIX_EPOCH).ok().map_or(0, |d| d.as_secs()));
             window.set_source_name(name.into());
             window.set_source_path(path);
             let when = chrono::DateTime::from_timestamp_millis((meta * 1000) as i64)

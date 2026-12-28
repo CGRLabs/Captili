@@ -214,7 +214,7 @@ mod tests {
         assert_eq!(idx.search("billing").len(), 1);
         assert_eq!(idx.search("a.png").len(), 1);
         assert_eq!(idx.search("missing").len(), 0);
-        assert!(idx.search("invoice total").len() == 1); // AND across tokens
+        assert_eq!(idx.search("invoice total").len(), 1); // AND across tokens
     }
 
     #[test]

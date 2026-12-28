@@ -9,7 +9,7 @@ use captili_export::{parse_progress_line, Crop, ExportFormat, ExportJob, Progres
 use std::cell::RefCell;
 use std::io::BufRead;
 use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 thread_local! {
@@ -39,7 +39,7 @@ fn number(s: &str) -> Option<f64> {
 }
 
 /// Run an export described by the dialog, reporting progress into `w`.
-pub fn run(w: slint::Weak<crate::ExportWindow>, job: ExportUiJob, source: PathBuf) {
+pub fn run(w: slint::Weak<crate::ExportWindow>, job: &ExportUiJob, source: &Path) {
     if is_running() {
         return;
     }
@@ -130,8 +130,8 @@ pub fn run(w: slint::Weak<crate::ExportWindow>, job: ExportUiJob, source: PathBu
 
     let total = end.map_or(0.0, |e| (e - start).max(0.0));
     let progress_w = w.clone();
-    let status_w = w.clone();
-    let out_path = output.clone();
+    let status_w = w;
+    let out_path = output;
     // Read progress in the worker; the UI is touched only via the event loop.
     std::thread::spawn(move || {
         if let Some(out) = stdout {
@@ -150,10 +150,7 @@ pub fn run(w: slint::Weak<crate::ExportWindow>, job: ExportUiJob, source: PathBu
             }
         }
         let result: Result<Option<std::process::ExitStatus>, std::io::Error> =
-            RUNNING.with(|r| match r.borrow_mut().take() {
-                Some(mut child) => child.wait().map(Some),
-                None => Ok(None),
-            });
+            RUNNING.with(|r| r.borrow_mut().take().map_or(Ok(None), |mut child| child.wait().map(Some)));
         let (ok, message) = match result {
             Ok(Some(status)) if status.success() => (true, format!("Saved {}", out_path.display())),
             Ok(Some(status)) => (false, format!("ffmpeg exited with {status}")),

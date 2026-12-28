@@ -65,13 +65,13 @@ impl std::fmt::Display for ExportError {
 
 impl std::error::Error for ExportError {}
 
-impl<'a> ExportJob<'a> {
+impl ExportJob<'_> {
     /// Check the job before building a command line.
     pub fn validate(&self) -> Result<(), ExportError> {
-        if let Some(end) = self.trim_end {
-            if end <= self.trim_start {
-                return Err(ExportError::TrimBackwards);
-            }
+        if let Some(end) = self.trim_end
+            && end <= self.trim_start
+        {
+            return Err(ExportError::TrimBackwards);
         }
         if let Some(c) = self.crop {
             if c.width < 2 || c.height < 2 {
@@ -122,7 +122,7 @@ impl<'a> ExportJob<'a> {
             filters.push(format!("crop={}:{}:{}:{}", c.width, c.height, c.x, c.y));
         }
         if let Some(w) = self.scale_width {
-            filters.push(format!("scale={}:-2", w)); // -2 keeps the height even
+            filters.push(format!("scale={w}:-2")); // -2 keeps the height even
         }
         match self.format {
             ExportFormat::Mp4 => {
@@ -186,6 +186,8 @@ pub fn parse_progress_line(line: &str) -> Progress {
     }
 }
 
+/// Parse an `HH:MM:SS.fraction` ffmpeg progress timestamp into milliseconds.
+/// Keeping the arithmetic integer avoids float precision loss on long videos.
 fn parse_timestamp(s: &str) -> Option<u64> {
     let parts: Vec<&str> = s.split(':').collect();
     if parts.len() != 3 {
@@ -193,8 +195,17 @@ fn parse_timestamp(s: &str) -> Option<u64> {
     }
     let h: u64 = parts[0].parse().ok()?;
     let m: u64 = parts[1].parse().ok()?;
-    let secs: f64 = parts[2].parse().ok()?;
-    Some(((h * 3600 + m * 60) as f64 * 1000.0 + secs * 1000.0) as u64)
+    let (sec_str, frac_str) = parts[2].split_once('.').unwrap_or((parts[2], ""));
+    let secs: u64 = sec_str.parse().ok()?;
+    // ffmpeg emits centiseconds ("03.45"); pad/truncate to milliseconds.
+    let mut frac = frac_str.chars().take(3).collect::<String>();
+    while frac.len() < 3 {
+        frac.push('0');
+    }
+    let millis: u64 = frac.parse().ok()?;
+    (h.checked_mul(3600)?.checked_add(m.checked_mul(60)?)?.checked_add(secs)?)
+        .checked_mul(1000)?
+        .checked_add(millis)
 }
 
 #[cfg(test)]

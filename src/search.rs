@@ -85,7 +85,7 @@ pub fn index_capture(path: &Path, kind: u8) -> Vec<String> {
         ..Entry::default()
     });
     entry.kind = kind;
-    entry.ocr = lines.clone();
+    entry.ocr.clone_from(&lines);
     entry.modified_ms = meta.and_then(|m| m.modified().ok())
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or(0, |d| d.as_millis() as i64);
