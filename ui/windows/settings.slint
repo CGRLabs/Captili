@@ -293,6 +293,7 @@ export component SettingsWindow inherits Window {
     callback toggle-magnifier(bool);
     callback toggle-index-ocr(bool);
     callback toggle-smart-filenames(bool);
+    callback toggle-silent-panel(bool);
     callback set-retention(int);           // index into RETENTION_DAYS
     in-out property <int> retention-idx;   // 0 forever · 1 30d · 2 90d · 3 6mo · 4 1y
     in-out property <int> language-idx;
@@ -304,6 +305,9 @@ export component SettingsWindow inherits Window {
     in-out property <bool> magnifier: true;
     in-out property <bool> index-ocr: true;
     in-out property <bool> smart-filenames: false;
+    // The silent capture's panel: off = the quick-shot hotkey saves and copies
+    // with no window at all (the whole point), on = it pops the usual panel.
+    in-out property <bool> silent-panel: false;
     in-out property <int> tray-left-click; // 0 menu · 1 region · 2 fullscreen · 3 timer · 4 record
     in-out property <int> timer-idx;       // 0 → 3s · 1 → 5s · 2 → 10s
     in-out property <int> dismiss-idx;     // 0 → 5s · 1 → 7s · 2 → 10s
@@ -352,6 +356,7 @@ export component SettingsWindow inherits Window {
     in property <string> sc-record;
     in property <string> sc-menu;
     in property <string> sc-ocr;
+    in property <string> sc-silent;
     // Per editable row: true when the OS refused the combo or two rows clash.
     in property <[int]> sc-status;
     in-out property <int> recording: -1;
@@ -685,7 +690,12 @@ export component SettingsWindow inherits Window {
                     ShortcutRow { label: @tr("Record screen"); combo: root.sc-record; status: root.sc-status[4]; recording: root.recording == 4; clicked => { root.recording = 4; } fix => { root.release-print-screen(); } }
                     Rectangle { height: 1px; background: Theme.divider; }
                     ShortcutRow { label: @tr("Extract text (OCR)"); combo: root.sc-ocr; status: root.sc-status[5]; recording: root.recording == 5; clicked => { root.recording = 5; } fix => { root.release-print-screen(); } }
+                    Rectangle { height: 1px; background: Theme.divider; }
+                    ShortcutRow { label: @tr("Quick capture (silent)"); combo: root.sc-silent; status: root.sc-status[6]; recording: root.recording == 6; clicked => { root.recording = 6; } fix => { root.release-print-screen(); } }
                 }
+                // What the silent capture does with the grab — the hotkey's one
+                // behavioural knob. Off is the default: nothing appears.
+                SettingRow { title: @tr("Silent capture shows the quick-actions panel"); subtitle: @tr("Off = the shortcut saves and copies the screen without any window appearing."); on <=> root.silent-panel; toggled(v) => { root.toggle-silent-panel(v); } }
                 Text { text: @tr("While recording"); color: Theme.fg-subtle; font-size: Theme.text-small; }
                 Card {
                     ShortcutRow { label: @tr("Stop recording"); combo: "F8"; readonly: true; }

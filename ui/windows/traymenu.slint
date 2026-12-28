@@ -65,6 +65,7 @@ export component TrayMenuWindow inherits Window {
     in property <string> sc-record;
     in property <string> sc-menu;
     in property <string> sc-ocr;
+    in property <string> sc-silent;
     // A region was selected this session → offer "grab that area again".
     in property <bool> can-repeat;
     // While a recording runs, capture actions can't open (DXGI is exclusive to
@@ -93,6 +94,7 @@ export component TrayMenuWindow inherits Window {
                 spacing: 1px;
                 TrayItem { icon: Icons.crop; label: @tr("Capture area"); shortcut: root.sc-region; clicked => { root.pick("region"); } }
                 TrayItem { icon: Icons.monitor; label: @tr("Capture fullscreen"); shortcut: root.sc-fullscreen; clicked => { root.pick("fullscreen"); } }
+                TrayItem { icon: Icons.eye-off; label: @tr("Quick capture (silent)"); shortcut: root.sc-silent; clicked => { root.pick("silent"); } }
                 TrayItem { icon: Icons.app-window; label: @tr("Capture window"); shortcut: root.sc-window; clicked => { root.pick("window"); } }
                 TrayItem { icon: Icons.timer; label: @tr("Capture with timer"); clicked => { root.pick("timer"); } }
                 TrayItem { icon: Icons.scan-text; label: @tr("Extract text (OCR)"); shortcut: root.sc-ocr; clicked => { root.pick("ocr"); } }

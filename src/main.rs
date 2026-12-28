@@ -92,14 +92,11 @@ fn arm_auto_dismiss(actions: &slint::Weak<ActionsWindow>, dismiss: &slint::Timer
     });
 }
 
-/// Save a capture, copy to clipboard, stash its path, and show the actions
-/// window. The stashed path is what the post-capture buttons act on.
-fn present_capture(
-    actions: &slint::Weak<ActionsWindow>,
-    current: &Rc<RefCell<Option<PathBuf>>>,
-    img: &CapturedImage,
-    dismiss: &slint::Timer,
-) {
+/// Save a capture, index it, copy it and stash the path — everything the
+/// post-capture panel would then act on, with no UI of its own. The stashed
+/// path is what the post-capture buttons (and "Repeat last capture") act on.
+/// Returns the file's path so a caller that *does* show UI has it too.
+fn store_capture(current: &Rc<RefCell<Option<PathBuf>>>, img: &CapturedImage) -> PathBuf {
     let s = load_settings();
     let jpg = s.image_format == 1;
     let ext = if jpg { "jpg" } else { "png" };
@@ -131,6 +128,19 @@ fn present_capture(
         }
     }
     *current.borrow_mut() = Some(path.clone());
+    path
+}
+
+/// [`store_capture`] plus the post-capture panel: the normal capture's whole
+/// presentation, thumbnail and all.
+fn present_capture(
+    actions: &slint::Weak<ActionsWindow>,
+    current: &Rc<RefCell<Option<PathBuf>>>,
+    img: &CapturedImage,
+    dismiss: &slint::Timer,
+) {
+    let s = load_settings();
+    let path = store_capture(current, img);
     if let Some(a) = actions.upgrade() {
         if let Ok(thumb) = slint::Image::load_from_path(&path) {
             a.set_thumbnail(thumb);
@@ -514,9 +524,25 @@ type WindowListOpener = Rc<dyn Fn()>;
 /// the path, show the actions panel. Installed in `main` (it needs UI-thread
 /// state) and called from the recorder's worker thread via the event loop.
 type RecordingDoneFn = Box<dyn Fn(PathBuf, Rect)>;
+/// A pressed global hotkey, by action id. Installed in `main` and called on the
+/// UI thread by the hotkey worker — see [`HOTKEY_DISPATCH`].
+type HotkeyFn = Box<dyn Fn(u32)>;
+/// A button-up click on the tray icon: (button, x, y), filtered to the click
+/// kinds the menu cares about by the tray worker. Same pattern as [`HotkeyFn`].
+type TrayClickFn = Box<dyn Fn(tray_icon::MouseButton, f64, f64)>;
 
 thread_local! {
     static RECORDING_DONE: RefCell<Option<RecordingDoneFn>> = const { RefCell::new(None) };
+}
+
+thread_local! {
+    // The two OS event sources that used to be polled by a timer for the life
+    // of the app. A worker thread now blocks on each channel and forwards only
+    // plain data here through `invoke_from_event_loop`; the slot itself is a
+    // thread_local (not an Rc) so those closures stay Send — it is touched
+    // solely from the UI thread, by name (same reasoning as PENDING_UPDATE).
+    static HOTKEY_DISPATCH: RefCell<Option<HotkeyFn>> = const { RefCell::new(None) };
+    static TRAY_DISPATCH: RefCell<Option<TrayClickFn>> = const { RefCell::new(None) };
 }
 
 thread_local! {
@@ -545,6 +571,7 @@ fn cli_action(flag: &str) -> Option<&'static str> {
         "--record-region" => "record-region",
         "--timer" => "timer",
         "--ocr" => "ocr",
+        "--silent" => "silent",
         "--menu" => "menu",
         "--history" => "history",
         "--settings" => "settings",
@@ -703,7 +730,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 None,
                 windows::core::w!("Captili - screenshot + screen recording\n\n\
 Usage: captili [--region | --fullscreen | --window | --record | --record-region |\n\
-                 --timer | --ocr | --menu | --history | --settings]\n\n\
+                 --timer | --ocr | --silent | --menu | --history | --settings]\n\n\
 Passing a media file path opens it in the viewer. If Captili is already\n\
 running, the verb is forwarded to it instead of starting a second copy."),
                 windows::core::w!("Captili"),
@@ -932,6 +959,47 @@ running, the verb is forwarded to it instead of starting a second copy."),
         }
     });
 
+    // "Quick capture (silent)" — the background hotkey: grab the primary screen
+    // and show *nothing*. Saving, copying, indexing and stashing are exactly a
+    // normal capture's (`store_capture`); only the panel is skipped, and even
+    // that is the user's call — Settings → Shortcuts can ask for it back. Our
+    // own windows are hidden and given the same 40 ms to leave the screen the
+    // fullscreen capture uses, so no Captili chrome lands in the grab.
+    let silent_shot: Rc<dyn Fn()> = {
+        let handle = handle.clone();
+        let current = current.clone();
+        let actions = actions_w.as_weak();
+        let dismiss = actions_dismiss.clone();
+        let menu = menu_w.as_weak();
+        let tray = tray_w.as_weak();
+        Rc::new(move || {
+            if let Some(m) = menu.upgrade() {
+                prepare_window(m.window()); // kill the close fade so it's
+                let _ = m.hide(); // gone (not mid-fade) before the 40ms grab
+            }
+            if let Some(t) = tray.upgrade() {
+                let _ = t.hide();
+            }
+            let handle = handle.clone();
+            let current = current.clone();
+            let actions = actions.clone();
+            let dismiss = dismiss.clone();
+            slint::Timer::single_shot(Duration::from_millis(40), move || {
+                let Some(h) = handle.as_ref() else { return };
+                match h.capture_primary() {
+                    Ok(img) => {
+                        if load_settings().silent_panel_enabled() {
+                            present_capture(&actions, &current, &img, &dismiss);
+                        } else {
+                            store_capture(&current, &img);
+                        }
+                    }
+                    Err(e) => tracing::error!(error = %e, "silent capture"),
+                }
+            });
+        })
+    };
+
     // Post-capture actions — all operate on the last saved file.
     wire_actions(&actions_w, &current, &viewer_w, &viewer_state, &editor_state, &actions_dismiss);
 
@@ -952,15 +1020,15 @@ running, the verb is forwarded to it instead of starting a second copy."),
     let hk_state = Rc::new(RefCell::new(HkState {
         mgr: global_hotkey::GlobalHotKeyManager::new().ok(),
         by_id: std::collections::HashMap::new(),
-        current: [None; 6],
-        intended: [const { String::new() }; 6],
+        current: [None; HK_IDS.len()],
+        intended: [const { String::new() }; HK_IDS.len()],
         rec_by_id: std::collections::HashMap::new(),
         rec_keys: Vec::new(),
     }));
     {
         let saved = load_settings();
         let mut st = hk_state.borrow_mut();
-        for i in 0..6 {
+        for i in 0..HK_IDS.len() {
             let combo = saved
                 .shortcuts
                 .get(HK_IDS[i])
@@ -1576,6 +1644,7 @@ running, the verb is forwarded to it instead of starting a second copy."),
         let hk = hk_state.clone();
         let ocr_region = start_ocr_region.clone();
         let ed = editor_state.clone();
+        let silent = silent_shot.clone();
         move |id| {
             if let Some(t) = tw.upgrade() {
                 let _ = t.hide();
@@ -1587,6 +1656,9 @@ running, the verb is forwarded to it instead of starting a second copy."),
                     }
                 }
                 "ocr" => ocr_region(),
+                // The tray card already hid the menu above; silent_shot repeats
+                // that (a no-op) so the hotkey path needs no caller-side hiding.
+                "silent" => silent(),
                 "fullscreen" => {
                     if let Some(m) = mw.upgrade() {
                         m.invoke_capture_fullscreen();
@@ -1680,21 +1752,26 @@ running, the verb is forwarded to it instead of starting a second copy."),
         }
     });
 
-    let mw = menu_w.as_weak();
-    let tw = tray_w.as_weak();
-    let hk_state_timer = hk_state.clone();
-    let bw_hk = rec_bar.as_weak();
-    let recorder_tray = recorder;
-    let ocr_region = start_ocr_region.clone();
-    let timer = slint::Timer::default();
-    let mut tray_settle = 0u8; // skip the focus-loss poll for a few ticks after opening
-    timer.start(slint::TimerMode::Repeated, Duration::from_millis(80), move || {
-        while let Ok(ev) = global_hotkey::GlobalHotKeyEvent::receiver().try_recv() {
-            if ev.state != global_hotkey::HotKeyState::Pressed {
-                continue;
-            }
-            let main_idx = hk_state_timer.borrow().by_id.get(&ev.id).copied();
-            let rec_code = hk_state_timer.borrow().rec_by_id.get(&ev.id).copied();
+    // ── Idle stays event-driven ─────────────────────────────────────────────
+    // The two OS event sources (global hotkeys, tray clicks) are drained by
+    // worker threads that *block* on their channels and forward each event to
+    // the UI thread. The timer this replaces polled both every 80 ms for the
+    // life of the app, whether or not anything had happened. What is left below
+    // is the one check with no event to wait on — "the tray menu lost focus" —
+    // and it only runs while that menu is actually open.
+
+    // Hotkey dispatch, called on the UI thread by name: the worker's forwarded
+    // closure carries only the event id, so it stays Send (see the thread_local
+    // for the reasoning).
+    HOTKEY_DISPATCH.with(|slot| {
+        let mw = menu_w.as_weak();
+        let bw = rec_bar.as_weak();
+        let hk = hk_state.clone();
+        let ocr_region = start_ocr_region.clone();
+        let silent = silent_shot.clone();
+        *slot.borrow_mut() = Some(Box::new(move |id| {
+            let main_idx = hk.borrow().by_id.get(&id).copied();
+            let rec_code = hk.borrow().rec_by_id.get(&id).copied();
             if let (Some(i), Some(m)) = (main_idx, mw.upgrade()) {
                 // By id, not by position: the Shortcuts tab's row order is a
                 // presentation choice and has moved once already.
@@ -1704,9 +1781,10 @@ running, the verb is forwarded to it instead of starting a second copy."),
                     "window" => m.invoke_capture_window(),
                     "record" => m.invoke_capture_record(),
                     "menu" => show_recentered(&m, MENU_W, MENU_H),
+                    "silent" => silent(),
                     _ => ocr_region(),
                 }
-            } else if let (Some(code), Some(b)) = (rec_code, bw_hk.upgrade()) {
+            } else if let (Some(code), Some(b)) = (rec_code, bw.upgrade()) {
                 match code {
                     0 => b.invoke_stop(),
                     1 => b.invoke_pause_resume(),
@@ -1715,18 +1793,27 @@ running, the verb is forwarded to it instead of starting a second copy."),
                     _ => b.invoke_mute_mic(),
                 }
             }
-        }
-        // Tray click → left = primary action (capture region), right = menu,
-        // following the Greenshot/Lightshot convention. During a
-        // recording the overlay can't open, so left falls through to the menu.
-        while let Ok(ev) = TrayIconEvent::receiver().try_recv() {
-            let TrayIconEvent::Click { position, button_state, button, .. } = ev else {
-                continue;
-            };
-            if button_state != tray_icon::MouseButtonState::Up {
-                continue;
-            }
-            if button == tray_icon::MouseButton::Left && recorder_tray.borrow().is_none() {
+        }));
+    });
+
+    // The focus-loss check gets its own timer so it can be started when the
+    // tray menu opens and stop itself the moment it's gone: the last poll in
+    // the app, and only while the menu is on screen.
+    let tray_focus = Rc::new(slint::Timer::default());
+    let tray_settle = Rc::new(Cell::new(0u8)); // skip a few ticks after opening
+
+    // Tray click → left = primary action (capture region), right = menu,
+    // following the Greenshot/Lightshot convention. During a
+    // recording the overlay can't open, so left falls through to the menu.
+    TRAY_DISPATCH.with(|slot| {
+        let mw = menu_w.as_weak();
+        let tw = tray_w.as_weak();
+        let recorder = recorder.clone();
+        let bw = rec_bar.as_weak();
+        let focus = tray_focus.clone();
+        let settle = tray_settle.clone();
+        *slot.borrow_mut() = Some(Box::new(move |button, x, y| {
+            if button == tray_icon::MouseButton::Left && recorder.borrow().is_none() {
                 if let Some(m) = mw.upgrade() {
                     match load_settings().tray_left_click.as_str() {
                         "fullscreen" => m.invoke_capture_fullscreen(),
@@ -1737,9 +1824,9 @@ running, the verb is forwarded to it instead of starting a second copy."),
                         _ => show_recentered(&m, MENU_W, MENU_H),
                     }
                 }
-                continue;
+                return;
             }
-            let Some(t) = tw.upgrade() else { continue };
+            let Some(t) = tw.upgrade() else { return };
             let s = load_settings();
             let combo = |id: &str| {
                 combo_display(s.shortcuts.get(id).map_or_else(|| hk_default(id), String::as_str))
@@ -1750,14 +1837,15 @@ running, the verb is forwarded to it instead of starting a second copy."),
             t.set_sc_record(combo("record"));
             t.set_sc_menu(combo("menu"));
             t.set_sc_ocr(combo("ocr"));
+            t.set_sc_silent(combo("silent"));
             // Only worth a row once a region has actually been selected.
             t.set_can_repeat(crate::LAST_REGION.with(std::cell::Cell::get).is_some());
             // Swap to the recording controls while a capture is running; mirror
             // the bar's live audio/mic state so the mute rows read correctly.
-            let recording = recorder_tray.borrow().is_some();
+            let recording = recorder.borrow().is_some();
             t.set_recording(recording);
             if recording {
-                if let Some(b) = bw_hk.upgrade() {
+                if let Some(b) = bw.upgrade() {
                     t.set_rec_paused(b.get_paused());
                     t.set_audio_on(b.get_audio_on());
                     t.set_mic_on(b.get_mic_on());
@@ -1770,23 +1858,86 @@ running, the verb is forwarded to it instead of starting a second copy."),
             // instantly (otherwise it lingers on hide, slower than it opened).
             prepare_window(t.window());
             // Small popup anchored at the cursor (not a fullscreen overlay).
-            place_at_cursor_topmost(t.window(), position.x as i32, position.y as i32);
-            tray_settle = 3; // let it settle before the focus-loss poll kicks in
-        }
-        // Dismiss the tray menu when it loses focus (click elsewhere) — replaces
-        // the old fullscreen click-catcher backdrop.
-        if tray_settle > 0 {
-            tray_settle -= 1;
-        } else if let Some(t) = tw.upgrade() {
-            if let Some(hwnd) = hwnd_of(t.window()) {
-                // SAFETY: `hwnd` is valid; both calls only read window state.
-                let visible = unsafe { IsWindowVisible(hwnd) }.as_bool();
-                if visible && unsafe { GetForegroundWindow() } != hwnd {
-                    let _ = t.hide();
+            place_at_cursor_topmost(t.window(), x as i32, y as i32);
+            settle.set(3); // let it settle before the focus-loss poll kicks in
+            // (Re)start the focus check for this opening.
+            let tw_tick = tw.clone();
+            let focus_tick = focus.clone();
+            let settle_tick = settle.clone();
+            focus.start(slint::TimerMode::Repeated, Duration::from_millis(80), move || {
+                if settle_tick.get() > 0 {
+                    settle_tick.set(settle_tick.get() - 1);
+                    return;
                 }
-            }
-        }
+                let Some(t) = tw_tick.upgrade() else {
+                    focus_tick.stop();
+                    return;
+                };
+                if let Some(hwnd) = hwnd_of(t.window()) {
+                    // SAFETY: `hwnd` is valid; both calls only read window state.
+                    let visible = unsafe { IsWindowVisible(hwnd) }.as_bool();
+                    if visible && unsafe { GetForegroundWindow() } != hwnd {
+                        // Dismiss on focus loss — replaces the old fullscreen
+                        // click-catcher backdrop.
+                        let _ = t.hide();
+                    }
+                    if !visible {
+                        // Closed some other way (Esc / a picked row): no more
+                        // focus to lose, so stop polling.
+                        focus_tick.stop();
+                    }
+                }
+            });
+        }));
     });
+
+    // One worker per OS channel, each blocked in `recv` until the OS actually
+    // has something — no wakeups while idle, no polling. Every event becomes a
+    // single message to the UI thread, which runs the dispatch installed above.
+    std::thread::Builder::new()
+        .name("captili-hotkeys".into())
+        .spawn(|| {
+            let rx = global_hotkey::GlobalHotKeyEvent::receiver();
+            while let Ok(ev) = rx.recv() {
+                if ev.state != global_hotkey::HotKeyState::Pressed {
+                    continue;
+                }
+                let id = ev.id;
+                let _ = slint::invoke_from_event_loop(move || {
+                    HOTKEY_DISPATCH.with(|slot| {
+                        if let Some(f) = slot.borrow().as_ref() {
+                            f(id);
+                        }
+                    });
+                });
+            }
+        })
+        .expect("spawn hotkey worker");
+    std::thread::Builder::new()
+        .name("captili-tray".into())
+        .spawn(|| {
+            let rx = TrayIconEvent::receiver();
+            while let Ok(ev) = rx.recv() {
+                let TrayIconEvent::Click {
+                    position, button_state, button, ..
+                } = ev
+                else {
+                    continue;
+                };
+                if button_state != tray_icon::MouseButtonState::Up {
+                    continue;
+                }
+                let (button, x, y) = (button, position.x, position.y);
+                let _ = slint::invoke_from_event_loop(move || {
+                    TRAY_DISPATCH.with(|slot| {
+                        if let Some(f) = slot.borrow().as_ref() {
+                            f(button, x, y);
+                        }
+                    });
+                });
+            }
+        })
+        .expect("spawn tray worker");
 
     // Theme: restore the saved mode (default System → follow the OS).
     let os_dark = os_prefers_dark();
@@ -1929,7 +2080,8 @@ running, the verb is forwarded to it instead of starting a second copy."),
     });
 
     slint::run_event_loop_until_quit()?;
-    let _ = timer;
+    // `tray_focus` and the dispatch boxes live in locals/TLS past this point;
+    // nothing else needs holding open — the loop was the last user.
     Ok(())
 }
 
@@ -2611,7 +2763,7 @@ fn wire_settings(
     // Shortcuts tab: show the saved/default combo per row, and rebind live.
     {
         let saved = load_settings();
-        for i in 0..6 {
+        for i in 0..HK_IDS.len() {
             let combo = saved
                 .shortcuts
                 .get(HK_IDS[i])
@@ -2624,6 +2776,7 @@ fn wire_settings(
                 "window" => settings_w.set_sc_window(d),
                 "record" => settings_w.set_sc_record(d),
                 "menu" => settings_w.set_sc_menu(d),
+                "silent" => settings_w.set_sc_silent(d),
                 _ => settings_w.set_sc_ocr(d),
             }
         }
@@ -2637,7 +2790,7 @@ fn wire_settings(
             sw.set_recording(-1);
             let idx = index as usize;
             // Capture supports modifier + letter/digit; need at least one modifier.
-            if idx >= 6 || !(ctrl || shift || alt) {
+            if idx >= HK_IDS.len() || !(ctrl || shift || alt) {
                 return;
             }
             let key = text.trim().to_uppercase();
@@ -2669,6 +2822,7 @@ fn wire_settings(
                 "window" => sw.set_sc_window(d),
                 "record" => sw.set_sc_record(d),
                 "menu" => sw.set_sc_menu(d),
+                "silent" => sw.set_sc_silent(d),
                 _ => sw.set_sc_ocr(d),
             }
             sw.set_sc_status(shortcut_status(&st.borrow()));
@@ -2709,6 +2863,7 @@ fn wire_settings(
             sw.set_sc_record(combo_display(hk_default("record")));
             sw.set_sc_menu(combo_display(hk_default("menu")));
             sw.set_sc_ocr(combo_display(hk_default("ocr")));
+            sw.set_sc_silent(combo_display(hk_default("silent")));
             sw.set_sc_status(shortcut_status(&st.borrow()));
         }
     });
@@ -2818,6 +2973,7 @@ fn wire_settings(
             sw.set_sc_record(combo_display(hk_default("record")));
             sw.set_sc_menu(combo_display(hk_default("menu")));
             sw.set_sc_ocr(combo_display(hk_default("ocr")));
+            sw.set_sc_silent(combo_display(hk_default("silent")));
             sw.set_sc_status(shortcut_status(&st.borrow()));
             sw.set_recording(-1);
         }

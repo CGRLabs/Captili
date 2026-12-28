@@ -35,6 +35,7 @@ pub fn populate_settings(sw: &SettingsWindow, capture_dir: &Path) {
     sw.set_highlight_cursor(s.highlight_cursor);
     sw.set_rec_cursor(s.record_cursor_enabled());
     sw.set_magnifier(s.magnifier_enabled());
+    sw.set_silent_panel(s.silent_panel_enabled());
     sw.set_index_ocr(s.index_ocr_enabled());
     sw.set_smart_filenames(s.smart_filenames);
     sw.set_retention_idx(captili_settings::retention_index(s.history_keep_days));
@@ -99,6 +100,7 @@ pub fn wire_persisted_settings(sw: &SettingsWindow) {
     sw.on_toggle_record_cursor(|on| update(|s| s.record_cursor = Some(on)));
     sw.on_toggle_copy_clipboard(|on| update(|s| s.copy_clipboard = Some(on)));
     sw.on_toggle_magnifier(|on| update(|s| s.magnifier = Some(on)));
+    sw.on_toggle_silent_panel(|on| update(|s| s.silent_panel = Some(on)));
     sw.on_toggle_index_ocr(|on| update(|s| s.index_ocr = Some(on)));
     sw.on_toggle_smart_filenames(|on| update(|s| s.smart_filenames = on));
     sw.on_set_retention(|i| update(|s| s.history_keep_days = captili_settings::retention_days(i)));

@@ -5,12 +5,22 @@
 /// one gets until the user says otherwise. The two arrays are read together and
 /// must stay aligned; [`hk_default`] is how everything else asks, so that
 /// reordering this pair is the whole change rather than the first of seven.
+/// Their length is the single source of truth for every `6`-shaped piece of
+/// plumbing around them (the state arrays, the rebind guard, the status model).
 ///
-/// The all-in-one menu leads because it is the way in to every other mode, and
-/// it takes Print Screen for the same reason: the bare key should land on the
-/// thing that offers all of them. Region and fullscreen keep the same key one
-/// modifier away, so the three screenshot actions stay one family.
-pub const HK_IDS: [&str; 6] = ["region", "menu", "fullscreen", "window", "record", "ocr"];
+/// The all-in-one menu leads the list because it is the way in to every other
+/// mode, but the bare key goes to the region capture — the one people reach
+/// for. The menu and fullscreen sit one modifier away, so the three
+/// Print-based actions stay one family.
+pub const HK_IDS: [&str; 7] = [
+    "region",
+    "menu",
+    "fullscreen",
+    "window",
+    "record",
+    "ocr",
+    "silent",
+];
 
 /// The combo each action opens with, in the same order.
 ///
@@ -20,15 +30,21 @@ pub const HK_IDS: [&str; 6] = ["region", "menu", "fullscreen", "window", "record
 ///
 /// Alt+Print is Windows' own "capture the active window", so the window capture
 /// takes it rather than inventing a letter. Shift+Print is the whole screen, one
-/// step from the bare key it is closest to. The last two are letters because
+/// step from the bare key it is closest to. The next two are letters because
 /// there is no fourth Print combination worth having: R for record, T for text.
-pub const HK_DEFAULTS: [&str; 6] = [
+///
+/// The silent capture is last and takes Ctrl+Alt+P: all four Print combos are
+/// spoken for, P still says "picture", and Ctrl+Alt doubles as AltGr — a layout
+/// that types AltGr+P (none of the common ones do) would be the one user this
+/// default annoys.
+pub const HK_DEFAULTS: [&str; 7] = [
     "PrintScreen",
     "Ctrl+PrintScreen",
     "Shift+PrintScreen",
     "Alt+PrintScreen",
     "Ctrl+Shift+R",
     "Ctrl+Shift+T",
+    "Ctrl+Alt+P",
 ];
 
 /// The default combo for an action id.
@@ -100,15 +116,15 @@ pub fn shortcut_status(hk: &HkState) -> slint::ModelRc<i32> {
     slint::ModelRc::new(slint::VecModel::from(hk.status().map(|s| s as i32).to_vec()))
 }
 
-/// Registered global hotkeys, shared between the dispatch timer and the
-/// Settings rebind handler so a new combo can replace the old registration.
+/// Registered global hotkeys, shared between the hotkey worker's dispatch and
+/// the Settings rebind handler so a new combo can replace the old registration.
 pub struct HkState {
     pub(crate) mgr: Option<global_hotkey::GlobalHotKeyManager>,
     pub(crate) by_id: std::collections::HashMap<u32, usize>,
-    pub(crate) current: [Option<global_hotkey::hotkey::HotKey>; 6],
+    pub(crate) current: [Option<global_hotkey::hotkey::HotKey>; HK_IDS.len()],
     // The combo each row *wants* (even if it failed to register) — lets us flag
     // both rows when two share a combo, since the second one never registers.
-    pub(crate) intended: [String; 6],
+    pub(crate) intended: [String; HK_IDS.len()],
     // Recording-scoped F-keys — only registered during an active session so the
     // user's keyboard isn't claimed otherwise. Value = action code (see timer).
     pub(crate) rec_by_id: std::collections::HashMap<u32, u8>,
@@ -151,16 +167,19 @@ impl HkState {
     /// then never arrives — which is why this used to report a green "Active"
     /// on the one row that provably did nothing. The registry answers that, and
     /// is read at most once per call and not at all unless a row wants the key.
-    pub(crate) fn status(&self) -> [Status; 6] {
+    pub(crate) fn status(&self) -> [Status; HK_IDS.len()] {
         use global_hotkey::hotkey::{Code, HotKey};
-        let ids: [Option<u32>; 6] = std::array::from_fn(|i| parse_combo(&self.intended[i]).map(|h| h.id()));
+        let ids: [Option<u32>; HK_IDS.len()] =
+            std::array::from_fn(|i| parse_combo(&self.intended[i]).map(|h| h.id()));
         // Bare Print Screen only: the Snipping Tool switch leaves
         // Shift+PrintScreen alone, and flagging that row would be the same lie
         // in the other direction.
         let bare_print = Some(HotKey::new(None, Code::PrintScreen).id());
         let swallowed = ids.contains(&bare_print) && crate::settings::print_screen_taken_by_windows();
         std::array::from_fn(|i| {
-            if self.current[i].is_none() || ids[i].is_some() && (0..6).any(|j| j != i && ids[j] == ids[i]) {
+            if self.current[i].is_none()
+                || ids[i].is_some() && (0..HK_IDS.len()).any(|j| j != i && ids[j] == ids[i])
+            {
                 Status::Conflict
             } else if swallowed && ids[i] == bare_print {
                 Status::TakenByWindows
@@ -175,7 +194,7 @@ impl HkState {
     /// so keys we already own are left untouched. Called when Settings opens to
     /// keep the status pills truthful without polling.
     pub(crate) fn refresh(&mut self) {
-        for i in 0..6 {
+        for i in 0..HK_IDS.len() {
             if self.current[i].is_none() && !self.intended[i].is_empty() {
                 let combo = self.intended[i].clone();
                 self.bind(i, &combo);

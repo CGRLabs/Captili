@@ -83,6 +83,10 @@ pub struct Settings {
     // hardware encoder faults natively and crashes the process (see
     // encoder_sentinel_path); also user-toggleable for compatibility.
     pub software_encoder: bool,
+    // The silent capture's post-capture panel: opt-IN (default off — the point
+    // of the hotkey is that nothing appears). On → the grab pops the same
+    // quick-actions panel a normal capture does.
+    pub silent_panel: Option<bool>,
 }
 
 impl Settings {
@@ -105,6 +109,12 @@ impl Settings {
     #[must_use]
     pub fn magnifier_enabled(&self) -> bool {
         self.magnifier.unwrap_or(true)
+    }
+    /// Show the post-capture panel after a silent capture (defaults off when
+    /// unset — the point of the quick-shot hotkey is that nothing appears).
+    #[must_use]
+    pub fn silent_panel_enabled(&self) -> bool {
+        self.silent_panel.unwrap_or(false)
     }
     /// Index OCR text for History search (defaults on when unset).
     #[must_use]
@@ -420,6 +430,15 @@ mod tests {
         // and swapping one for the other is a one-character mistake.
         assert!(default_settings().autostart);
         assert!(!Settings::default().autostart);
+    }
+
+    #[test]
+    fn silent_capture_shows_nothing_by_default() {
+        // The quick-shot hotkey exists to grab without appearing; the panel is
+        // opt-in, so both a fresh install and the derived Default stay silent.
+        assert!(!default_settings().silent_panel_enabled());
+        assert!(!Settings::default().silent_panel_enabled());
+        assert!(Settings { silent_panel: Some(true), ..Default::default() }.silent_panel_enabled());
     }
 
     #[test]
