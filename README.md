@@ -209,7 +209,7 @@ it is platform-free, and the job is what checks it.
 
 ### Installer
 The per-user installer (`Captili-Setup.exe`) and the `latest.json` auto-update
-manifest are produced by the NSIS script + `build.ps1` kept outside this repo.
+manifest are produced by the NSIS script + `build.ps1` in `installer/`.
 Signing the release requires [minisign](https://jedisct1.github.io/minisign/);
 the matching public key is embedded in the app so a tampered download is rejected
 before it runs.

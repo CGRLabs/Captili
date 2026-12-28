@@ -26,7 +26,7 @@ use crate::{object_url, s3_error_message, sign_put, S3Target};
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const CALL_TIMEOUT: Duration = Duration::from_secs(90);
 
-const USER_AGENT: &str = "Captili/0.1 (+https://github.com/0hgawa/Clipo)";
+const USER_AGENT: &str = "Captili/0.1 (+https://github.com/CGRLabs/Captili)";
 
 /// How much of an error document to read back. S3 errors are a few hundred
 /// bytes; anything larger is a misbehaving server, not a message for the user.

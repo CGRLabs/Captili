@@ -27,7 +27,7 @@ use captili_net::Endpoint;
 // Re-exported so `settings.rs` keeps constructing `upload::S3Target` unchanged.
 pub use captili_net::S3Target;
 
-const USER_AGENT: &str = "Captili/0.1 (+https://github.com/0hgawa/Clipo)";
+const USER_AGENT: &str = "Captili/0.1 (+https://github.com/CGRLabs/Captili)";
 const CHUNK: usize = 64 * 1024;
 
 const DNS_TIMEOUT_MS: i32 = 10_000;

@@ -7,7 +7,7 @@ installer (`Captili-Setup.exe`) is for the **first install** only; it ships
 `captili.exe` + the ffmpeg sidecar + shortcuts.
 
 ```
-app polls  →  https://github.com/0hgawa/Clipo/releases/latest/download/latest.json
+app polls  →  https://github.com/CGRLabs/Captili/releases/latest/download/latest.json
               { version, platforms.windows-x86_64.{ url, signature } }
                             │
               downloads captili.exe, verifies `signature` against the public key

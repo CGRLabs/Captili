@@ -38,10 +38,10 @@ pub fn system_language() -> String {
 /// where `signature` is the raw minisign `.minisig` text for the new `captili.exe`.
 ///
 /// Points at Captili, not the upstream Clipo repo: an upstream release would
-/// verify against the same embedded key and rebrand the install back. The URL
-/// is a placeholder until Captili publishes its own releases (a failed check
-/// surfaces as an error only when the user asks for one).
-pub const UPDATE_FEED: &str = "https://github.com/0hgawa/Captili/releases/latest/download/latest.json";
+/// verify against the same embedded key and rebrand the install back. Each
+/// release must publish `latest.json` (produced by `installer/build.ps1`) as
+/// an asset, or the check fails with an error when the user asks for one.
+pub const UPDATE_FEED: &str = "https://github.com/CGRLabs/Captili/releases/latest/download/latest.json";
 
 /// minisign public key (the base64 key line) the downloaded `captili.exe` must be
 /// signed with. The matching secret key (`.keys/captili.key`) signs it at release

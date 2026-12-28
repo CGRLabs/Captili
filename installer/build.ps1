@@ -17,7 +17,7 @@
 # wherever it is checked out - CI, a second machine, or a different drive.
 param(
     [string]$Key  = (Join-Path $PSScriptRoot "..\..\.keys\captili.key"),
-    [string]$Repo = "0hgawa/Captili"
+    [string]$Repo = "CGRLabs/Captili"
 )
 $ErrorActionPreference = "Stop"
 
